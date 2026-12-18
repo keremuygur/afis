@@ -1,0 +1,94 @@
+MENÜ EKRAN — KURULUM
+====================
+
+Bu program işletmenizdeki bir bilgisayarı menü ekranı sunucusuna çevirir.
+TV'ler menüyü bu bilgisayardan alır. İnternet gerekmez; her şey işletmenin
+kendi ağında (Wi-Fi veya kablo) çalışır. Fotoğraf, video ve menüler yalnızca
+bu bilgisayarda saklanır.
+
+
+1) BİR KEZ YAPILACAKLAR (sunucu bilgisayar, Windows)
+----------------------------------------------------
+a. Node.js kurun (ücretsiz). Kurulum dosyasını (Node.js LTS, Windows .msi)
+   başka bir bilgisayardan USB ile getirip çift tıklayın, "İleri" diyerek kurun.
+   İsterseniz kurmak yerine node.exe dosyasını bu klasörde "node" adlı bir
+   klasöre de koyabilirsiniz (node\node.exe).
+
+b. Bu klasörü kalıcı bir yere koyun, örneğin C:\MenuEkran
+
+c. "Guvenlik-Duvari-Izni.bat" dosyasına çift tıklayın ve izin isteğine
+   "Evet" deyin. Bu, TV'lerin bu bilgisayara bağlanabilmesi içindir.
+
+d. İsterseniz "Otomatik-Baslat.bat" dosyasına çift tıklayın: bilgisayar her
+   açıldığında program kendiliğinden başlar.
+
+e. Bilgisayarın ağ adresi değişmesin: modem arayüzünden bu bilgisayara sabit IP
+   verin (genelde "DHCP rezervasyonu" ya da "Statik IP" diye geçer). Ayrıca
+   Windows'ta uyku modunu kapatın (Ayarlar > Sistem > Güç > Uyku: Hiçbir zaman).
+
+
+2) ÇALIŞTIRMA
+-------------
+"Baslat.bat" dosyasına çift tıklayın. Siyah bir pencere açılır ve TV adresini
+yazar, örneğin:
+
+    TV'ler için:   http://192.168.1.20:8080/tv
+    Yönetim:       http://192.168.1.20:8080/yonetim
+
+Siyah pencereyi kapatmayın (simge durumuna küçültebilirsiniz).
+Yönetim paneli tarayıcıda kendiliğinden açılır. Aynı ağdaki telefonunuzdan da
+yönetim adresini açıp kullanabilirsiniz.
+
+
+3) TV'LERİ BAĞLAMA
+------------------
+a. TV'de (veya TV'ye bağlı Android kutusunda, Fire Stick'te, mini PC'de)
+   tarayıcıyı açın ve TV adresini yazın:  192.168.1.20:8080/tv
+b. TV ekranında 4 haneli bir kod çıkar.
+c. Yönetim panelinde Ekranlar > "Ekran ekle" deyin, kodu yazın, ekrana bir ad
+   verin (Kasa üstü, Bar arkası...), yatay ya da dikey seçin.
+d. TV'de tam ekrana geçin. Bundan sonra TV'ye dokunmanız gerekmez.
+
+İpuçları:
+- Adresi TV tarayıcısında yer imlerine ekleyin; TV açılınca oradan açın.
+- Android kutularda bir "kiosk tarayıcı" uygulaması adresi açılışta kendisi açar.
+- Mini PC'de:  chrome --kiosk http://192.168.1.20:8080/tv
+- TV'nin enerji tasarrufu, ekran koruyucusu ve otomatik kapanmasını kapatın.
+- Dikey asılan TV'de görüntü yan duruyorsa: Ekranlar > Ayarlar > Döndür.
+
+
+4) GÜNLÜK KULLANIM
+------------------
+- Menü ve fiyatlar: ürün ve fiyatları buradan değiştirin; bütün panolar ve
+  TV'ler birkaç saniye içinde güncellenir. Biten ürüne "Tükendi" deyin.
+- Menü panoları: hazır şablonlardan (Bistro, Kara Tahta, Neon, Manşet, Fiyat
+  Tablosu, Vitrin, Öne Çıkan, Kampanya) birini ve renk paletini seçin.
+- Fotoğraf ve video: dosyaları yükleyin. Video için MP4 (H.264) önerilir.
+  Ses çalınmaz.
+- Yayın akışı: TV'de sırayla dönecek panolar, fotoğraflar ve videolar; her
+  birinin süresi, geçiş efekti ve isterseniz gün/saat aralığı.
+- Ekranlar: her TV'de ne oynadığını görün; Sonraki, Şimdi göster, Karart,
+  Tanıt (hangi TV olduğunu gösterir) komutları.
+- Logo ve renkler: logonuzu yükleyin, beyaz/düz arka planını kaldırın,
+  logonuzun renklerinden palet oluşturun.
+
+Program ilk açılışta örnek bir kafe-bar menüsüyle gelir. Kurulum sayfasındaki
+"Örnek içeriği temizle" ile hepsini tek seferde silebilirsiniz.
+
+
+5) YEDEK
+--------
+Kurulum > "Yedeği indir" menü, panolar, akışlar ve ekranları tek dosyaya
+indirir. Fotoğraf ve videolar bu klasördeki "veri\medya" içinde durur;
+"veri" klasörünü arada bir USB belleğe kopyalamanız yeterli.
+
+
+6) SORUN ÇÖZME
+--------------
+- TV "Sunucuya ulaşılamıyor" diyorsa: sunucu bilgisayar açık mı, siyah pencere
+  çalışıyor mu, TV ile aynı ağda mı?
+- Sunucu kapansa bile TV'ler son aldıkları içerikle dönmeye devam eder; sunucu
+  açılınca kendiliğinden güncellenir.
+- "Port kullanımda" hatası: Baslat.bat içinde PORT=8080 satırını 8090 yapın ve
+  Guvenlik-Duvari-Izni.bat içinde de 8080 yazan yerleri 8090 yapın.
+- Yönetim paneline herkes girmesin istiyorsanız: Kurulum > Yönetim PIN'i.

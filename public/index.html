@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Menü Ekran</title>
+<link rel="icon" href="/yonetim/simge.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/ortak/pano.css">
+<link rel="stylesheet" href="/yonetim/panel.css">
+<style>
+  .karsilama { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
+  .karsilama .fis { width: 100%; max-width: 560px; padding: 28px 24px; }
+  .karsilama h1 { font-size: 24px; font-weight: 700; margin-bottom: 6px; }
+  .secim { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 22px; }
+  .secim a { display: flex; flex-direction: column; gap: 6px; padding: 18px; border-radius: var(--r); border: 1px solid #c3c8c2; background: #fff; color: inherit; text-decoration: none; min-height: 120px; transition: border-color 160ms ease, transform 140ms var(--cikis); }
+  .secim a:active { transform: scale(0.98); }
+  .secim a:hover { border-color: var(--murekkep); }
+  .secim svg { width: 26px; height: 26px; color: var(--kirmizi); }
+  .secim b { font-size: 16px; }
+  .secim span { font-size: 13.5px; color: var(--soluk); }
+  @media (max-width: 480px) { .secim { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main class="karsilama">
+  <div class="fis">
+    <h1>Menü Ekran</h1>
+    <p class="soluk">Bu cihaz ne olacak?</p>
+    <div class="secim">
+      <a href="/tv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="12.5" rx="1.5"/><path d="M8 20h8M12 16.5V20"/></svg><b>Ekran (TV)</b><span>Menü ve reklamları gösterir. TV'de bunu seçin.</span></a>
+      <a href="/yonetim"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18"/><path d="M6 5v3.5h4V5M14 5v3.5h4V5"/><rect x="5" y="8.5" width="6" height="11" rx="1"/><rect x="13" y="8.5" width="6" height="8" rx="1"/></svg><b>Yönetim</b><span>Menü, fiyat, ekran ve akış ayarları. Telefon veya bilgisayar.</span></a>
+    </div>
+  </div>
+</main>
+</body>
+</html>
