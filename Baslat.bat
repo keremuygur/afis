@@ -1,5 +1,5 @@
 @echo off
-title Menu Ekran Sunucusu
+title Afis Sunucusu
 cd /d "%~dp0"
 set PORT=8080
 set NODE=node
@@ -18,7 +18,7 @@ if errorlevel 1 (
 start "" /b cmd /c "timeout /t 3 >nul & start http://localhost:%PORT%/yonetim"
 :dongu
 echo.
-echo  Menu Ekran calisiyor. Bu pencereyi KAPATMAYIN; kapatirsaniz TV'ler yeni icerik alamaz.
+echo  Afis calisiyor. Bu pencereyi KAPATMAYIN; kapatirsaniz TV'ler yeni icerik alamaz.
 echo.
 %NODE% server.js %PORT%
 echo.

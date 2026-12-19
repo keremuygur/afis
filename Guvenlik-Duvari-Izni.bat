@@ -6,7 +6,8 @@ if errorlevel 1 (
   exit /b
 )
 netsh advfirewall firewall delete rule name="Menu Ekran 8080" >nul 2>&1
-netsh advfirewall firewall add rule name="Menu Ekran 8080" dir=in action=allow protocol=TCP localport=8080 profile=private,domain
+netsh advfirewall firewall delete rule name="Afis 8080" >nul 2>&1
+netsh advfirewall firewall add rule name="Afis 8080" dir=in action=allow protocol=TCP localport=8080 profile=private,domain
 echo.
 echo  Tamam: 8080 portu yerel ag icin acildi.
 echo  Not: Wi-Fi/Ethernet baglantinizin ag profili "Ozel (Private)" olmali.

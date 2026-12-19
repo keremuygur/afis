@@ -1,4 +1,4 @@
-/* Menü Ekran · yönetim paneli
+/* Afiş · yönetim paneli
  * Dünya: mutfak pası. Paslanmaz çelik zemin, termal fiş kâğıdı, adisyon kırmızısı, ısı lambası.
  */
 
@@ -283,7 +283,7 @@ body.suruklenir, body.suruklenir * { cursor: grabbing !important; }
 .kod-giris { font-family: var(--mono); font-weight: 700; font-size: 28px !important; letter-spacing: 0.3em; text-align: center; min-height: 56px !important; }
 
 .adres-listesi { display: flex; flex-direction: column; gap: 6px; }
-.adres { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: #fff; border: 1px solid var(--cizgi); border-radius: var(--r); font-family: var(--mono); font-size: 15px; font-weight: 500; word-break: break-all; }
+.adres { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: #fff; border: 1px solid var(--cizgi); border-radius: var(--r); font-family: var(--mono); font-size: 15px; font-weight: 500; overflow-wrap: anywhere; }
 .adres .bosluk { flex: 1; }
 
 /* ------------------------------------------------------------------ Panolar */
@@ -477,6 +477,9 @@ input[type="range"] { width: 100%; accent-color: var(--murekkep); min-height: 32
 .giris { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
 .giris-fis { width: 100%; max-width: 340px; display: flex; flex-direction: column; gap: 16px; padding: 28px 24px; }
 .giris-fis h1 { font-size: 22px; font-weight: 700; }
+/* Kurulum sayfasının altında programın adı */
+.program-adi { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-top: 8px; padding-top: 16px; border-top: 1px dashed var(--cizgi); color: var(--soluk); font-size: 13px; }
+.program-adi b { color: var(--murekkep); font-size: 15px; font-weight: 700; }
 .giris-fis input { font-family: var(--mono); font-size: 22px; letter-spacing: 0.3em; text-align: center; }
 .hata { color: var(--kirmizi-koyu); font-size: 13.5px; font-weight: 600; min-height: 1em; }
 
@@ -491,6 +494,13 @@ input[type="range"] { width: 100%; accent-color: var(--murekkep); min-height: 32
 .adimlar li { counter-increment: adim; display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: start; }
 .adimlar li::before { content: counter(adim, decimal-leading-zero); font-family: var(--mono); font-weight: 700; font-size: 13px; color: var(--kirmizi); padding-top: 1px; }
 .adimlar li p { color: var(--soluk); font-size: 14px; }
+/* Adımın açıklamasından sonra gelen her şey (adres kutusu gibi) metin sütununda durur, numara sütununa düşmez */
+.adimlar li > :not(:first-child) { grid-column: 2; min-width: 0; }
+@media (max-width: 600px) {
+  /* Dar ekranda adres kutusu numaranın altından başlar; adres tek satıra sığar */
+  .adimlar li > :not(:first-child) { grid-column: 1 / -1; }
+  .adres { font-size: 14px; }
+}
 .adimlar li b { color: var(--murekkep); }
 
 @media (prefers-reduced-motion: reduce) {

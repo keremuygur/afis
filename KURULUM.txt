@@ -1,5 +1,5 @@
-MENÜ EKRAN — KURULUM
-====================
+AFİŞ — KURULUM
+==============
 
 Bu program işletmenizdeki bir bilgisayarı menü ekranı sunucusuna çevirir.
 TV'ler menüyü bu bilgisayardan alır. İnternet gerekmez; her şey işletmenin

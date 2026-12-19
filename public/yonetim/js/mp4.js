@@ -97,7 +97,7 @@ export function mp4Yaz({ width, height, avcC, ornekler, sonSure }) {
       stbl);
     const mdia = kutu('mdia',
       tamKutu('mdhd', 0, 0, u32(0, 0, IZ_OLCEGI, izSuresi), u16(0x55c4, 0)),   // dil: "und"
-      tamKutu('hdlr', 0, 0, u32(0), yazi.encode('vide'), bos(12), yazi.encode('Menu Ekran\0')),
+      tamKutu('hdlr', 0, 0, u32(0), yazi.encode('vide'), bos(12), yazi.encode('Afis\0')),
       minf);
     const trak = kutu('trak',
       tamKutu('tkhd', 0, 3, u32(0, 0, 1, 0, filmSuresi), bos(8), u16(0, 0, 0, 0), MATRIS, u32(width << 16, height << 16)),

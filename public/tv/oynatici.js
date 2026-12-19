@@ -1,4 +1,4 @@
-/* Menü Ekran · TV oynatıcısı
+/* Afiş · TV oynatıcısı
  * Eski Smart TV tarayıcılarında da çalışsın diye ES5 ile yazıldı.
  * Sunucuya ulaşamazsa son aldığı içerikle döngüye devam eder.
  */

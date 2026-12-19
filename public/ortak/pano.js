@@ -1,4 +1,4 @@
-/* Menü Ekran · pano çizici
+/* Afiş · pano çizici
  * TV oynatıcısı ve yönetim paneli aynı dosyayı kullanır; ekranda ne görünüyorsa önizlemede de o görünür.
  * Eski Smart TV tarayıcıları için ES5 ile yazıldı (ok fonksiyonu, let/const, şablon dizesi yok).
  */

@@ -40,7 +40,7 @@ function navCiz() {
   if (matchMedia('(max-width: 860px)').matches) {
     $$('#yan-liste a').forEach((a, i) => { const b = BOLUMLER[i]; a.querySelector('.tam').textContent = b.kisa || b.ad; });
   }
-  $('#yan-ad').textContent = store.db.settings.businessName || 'Menü Ekran';
+  $('#yan-ad').textContent = store.db.settings.businessName || 'Afiş';
   const adr = store.db.addresses && store.db.addresses[0];
   const port = store.db.port;
   $('#yan-alt').innerHTML = adr ? `TV adresi<b>${esc(adr)}${port == 80 ? '' : ':' + port}/tv</b>` : '';
@@ -54,7 +54,7 @@ async function goster() {
   navCiz();
   main.innerHTML = '';
   r.bolum.mod.ciz(main, r.args);
-  document.title = r.bolum.ad + ' · Menü Ekran';
+  document.title = r.bolum.ad + ' · Afiş';
   main.focus({ preventScroll: true });
   window.scrollTo(0, 0);
 }

@@ -49,7 +49,8 @@ function tamCiz() {
       <p class="soluk kucuk" style="margin-bottom:12px">Kurulumda gelen örnek menü, panolar ve akışlar duruyor. Kendi menünüzü sıfırdan girmek isterseniz hepsini silin. Ekranlar, logo ve dosyalar kalır.</p>
       <button class="btn btn-sil" data-act="ornek-sil">${ikon('sil')}Örnek içeriği temizle</button>
       <button class="btn btn-sade" data-act="ornek-tut">Örnekler kalsın, bu uyarıyı gizle</button>
-    </section>` : ''}`;
+    </section>` : ''}
+    <p class="program-adi"><b>Afiş</b><span>Yerel ağda çalışan menü ve reklam ekranı sistemi</span></p>`;
 
   kok.onclick = async e => {
     const b = e.target.closest('button');

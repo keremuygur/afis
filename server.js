@@ -1,5 +1,5 @@
 'use strict';
-// Menü Ekran: yerel ağ için dijital menü / reklam ekranı sunucusu.
+// Afiş: yerel ağ için dijital menü / reklam ekranı sunucusu.
 // Yalnızca Node.js'in kendi modüllerini kullanır; internete hiçbir istek atmaz.
 
 const http = require('http');
@@ -410,12 +410,12 @@ async function api(req, res, url) {
     const stamp = new Date().toISOString().slice(0, 10);
     return send(res, 200, JSON.stringify(db, null, 1), {
       'Content-Type': 'application/json; charset=utf-8',
-      'Content-Disposition': 'attachment; filename="menu-ekran-yedek-' + stamp + '.json"'
+      'Content-Disposition': 'attachment; filename="afis-yedek-' + stamp + '.json"'
     });
   }
   if (head === 'yedek' && method === 'POST') {
     const body = await readBody(req, 50 * 1024 * 1024);
-    if (!body || !body.catalog || !Array.isArray(body.boards)) return send(res, 400, { error: 'Bu dosya bir Menü Ekran yedeği değil' });
+    if (!body || !body.catalog || !Array.isArray(body.boards)) return send(res, 400, { error: 'Bu dosya bir Afiş yedeği değil' });
     const pinHash = db.settings.pinHash;
     db = body;
     migrate(db);
@@ -644,7 +644,7 @@ server.keepAliveTimeout = 65000;
 
 server.on('error', err => {
   if (err.code === 'EADDRINUSE') {
-    console.error('\n  ' + PORT + ' numaralı port kullanımda. Menü Ekran zaten açık olabilir.');
+    console.error('\n  ' + PORT + ' numaralı port kullanımda. Afiş zaten açık olabilir.');
     console.error('  Başka port için: node server.js 8090\n');
   } else {
     console.error(err);
@@ -656,7 +656,7 @@ server.listen(PORT, HOST, () => {
   const addrs = lanAddresses();
   const line = '─'.repeat(56);
   console.log('\n  ' + line);
-  console.log('  Menü Ekran çalışıyor  ·  ' + db.settings.businessName);
+  console.log('  Afiş çalışıyor  ·  ' + db.settings.businessName);
   console.log('  ' + line);
   console.log('  Bu bilgisayarda yönetim:   http://localhost:' + PORT + '/yonetim');
   for (const a of addrs) {

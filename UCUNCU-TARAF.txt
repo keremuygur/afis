@@ -1,7 +1,7 @@
 ÜÇÜNCÜ TARAF YAZILIMLAR VE LİSANSLARI
 =====================================
 
-Menü Ekran'ın kendi kodu dışında programla birlikte gelen tek şey yazı
+Afiş'in kendi kodu dışında programla birlikte gelen tek şey yazı
 tipleridir. Hepsi değiştirilmeden kullanılmıştır ve kendi lisans metinleri
 yanlarındadır. Fotoğraf ve video düzenleyici dahil bütün kod projenin kendi
 kodudur; dışarıdan kütüphane kullanılmaz.
