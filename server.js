@@ -48,7 +48,7 @@ function migrate(d) {
     pinHash: null, customPalettes: [], tagline: ''
   }, d.settings || {});
   d.catalog = d.catalog || { categories: [] };
-  for (const k of ['boards', 'playlists', 'screens', 'media']) d[k] = Array.isArray(d[k]) ? d[k] : [];
+  for (const k of ['boards', 'playlists', 'screens', 'media', 'designs']) d[k] = Array.isArray(d[k]) ? d[k] : [];
 }
 
 function saveNow() {
@@ -302,7 +302,8 @@ function bundleFor(screen) {
   };
 }
 
-const COLLECTIONS = { boards: 1, playlists: 1, screens: 1, media: 1 };
+// designs: Tasarım stüdyosunun düzenlenebilir projeleri (TV'lere gönderilmez; TV'ler yalnızca çıktı dosyasını görür)
+const COLLECTIONS = { boards: 1, playlists: 1, screens: 1, media: 1, designs: 1 };
 
 // ---------------------------------------------------------------------------
 // API
@@ -392,7 +393,7 @@ async function api(req, res, url) {
   if (head === 'db' && method === 'GET') {
     return send(res, 200, {
       version, settings: publicSettings(), catalog: db.catalog, boards: db.boards,
-      playlists: db.playlists, screens: db.screens, media: db.media,
+      playlists: db.playlists, screens: db.screens, media: db.media, designs: db.designs,
       devices: deviceSummary(), addresses: lanAddresses(), port: PORT
     });
   }
@@ -537,6 +538,7 @@ async function api(req, res, url) {
           if (f) fs.unlink(path.join(MEDIA_DIR, f), () => {});
         }
         if (db.settings.logoId === removed.id) db.settings.logoId = null;
+        for (const d of db.designs) if (d.mediaId === removed.id) d.mediaId = null;
         for (const p of db.playlists) p.items = (p.items || []).filter(it => it.refId !== removed.id);
       }
       if (head === 'boards') {

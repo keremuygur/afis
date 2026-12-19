@@ -40,6 +40,7 @@ const I = {
   damla: '<path d="M12 3s6.5 7 6.5 11.5a6.5 6.5 0 0 1-13 0C5.5 10 12 3 12 3z"/>',
   indir: '<path d="M12 4v12M7 11l5 5 5-5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>',
   baglanti: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  kalem: '<path d="M4 20l4.5-1L19 8.5 15.5 5 5 15.5 4 20z"/><path d="M13.5 7l3.5 3.5"/>',
   tutamak: '<circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/>'
 };
 export function ikon(name, cls = '') {
@@ -102,7 +103,8 @@ export const store = {
   board(id) { return P.find(this.db.boards, id); },
   media(id) { return P.find(this.db.media, id); },
   playlist(id) { return P.find(this.db.playlists, id); },
-  screen(id) { return P.find(this.db.screens, id); }
+  screen(id) { return P.find(this.db.screens, id); },
+  design(id) { return P.find(this.db.designs || [], id); }
 };
 
 // ---------------------------------------------------------------- Kayıt kuyruğu

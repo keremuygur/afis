@@ -5,6 +5,7 @@ import * as yayin from './yayin.js';
 import * as panolar from './panolar.js';
 import * as menu from './menu.js';
 import * as medya from './medya.js';
+import * as tasarim from './tasarim.js';
 import * as marka from './marka.js';
 import * as ayarlar from './ayarlar.js';
 
@@ -14,6 +15,7 @@ const BOLUMLER = [
   { id: 'panolar', ad: 'Menü panoları', kisa: 'Panolar', ikon: 'pano', mod: panolar, sayi: () => store.db.boards.length },
   { id: 'menu', ad: 'Menü ve fiyatlar', kisa: 'Menü', ikon: 'menu', mod: menu, sayi: () => store.db.catalog.categories.reduce((n, c) => n + c.items.length, 0) },
   { id: 'medya', ad: 'Fotoğraf ve video', kisa: 'Medya', ikon: 'medya', mod: medya, sayi: () => store.db.media.length },
+  { id: 'tasarim', ad: 'Tasarım stüdyosu', kisa: 'Tasarım', ikon: 'kalem', mod: tasarim, sayi: () => (store.db.designs || []).length },
   { id: 'marka', ad: 'Logo ve renkler', kisa: 'Marka', ikon: 'marka', mod: marka },
   { id: 'ayarlar', ad: 'Kurulum', ikon: 'ayar', mod: ayarlar }
 ];

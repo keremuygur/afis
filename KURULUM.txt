@@ -64,7 +64,20 @@ d. TV'de tam ekrana geçin. Bundan sonra TV'ye dokunmanız gerekmez.
 - Menü panoları: hazır şablonlardan (Bistro, Kara Tahta, Neon, Manşet, Fiyat
   Tablosu, Vitrin, Öne Çıkan, Kampanya) birini ve renk paletini seçin.
 - Fotoğraf ve video: dosyaları yükleyin. Video için MP4 (H.264) önerilir.
-  Ses çalınmaz.
+  Ses çalınmaz. Her dosyanın "Düzenle" düğmesi onu Tasarım stüdyosunda açar.
+- Tasarım stüdyosu: boş tuvalden ya da hazır şablondan (Kampanya, Günün
+  menüsü, Happy hour, Yeni ürün, Fotoğraflı vitrin, Duyuru) yatay, dikey veya
+  kare tasarım yapın. Yazı, şekil, etiket, fotoğraf, video ve logo ekleyin;
+  sürükleyip boyutlandırın, döndürün, hizalayın, katmanları sıralayın.
+  Fotoğrafı kırpın, renklerini ayarlayın; videonun başını ve sonunu kesin.
+  Yazılara giriş hareketi verebilirsiniz. Geri al: Ctrl+Z.
+  Kaydedince sonuç Fotoğraf ve video sayfasına eklenir: durağan tasarım JPG,
+  hareketli tasarım ve video MP4 olur. Asıl dosya silinmez; tasarımı sonra
+  yeniden açıp düzenleyebilirsiniz.
+  MP4 kaydı yalnızca sunucu bilgisayarında, Chrome veya Edge ile
+  localhost:8080/yonetim adresinden açılan panelde çalışır. Video kaydı
+  videonun süresi kadar sürer; bu sırada sekmeyi açık tutun. TV'de oynamayan
+  ama bilgisayarda oynayan bir video (ör. .webm) bu yolla MP4'e çevrilir.
 - Yayın akışı: TV'de sırayla dönecek panolar, fotoğraflar ve videolar; her
   birinin süresi, geçiş efekti ve isterseniz gün/saat aralığı.
 - Ekranlar: her TV'de ne oynadığını görün; Sonraki, Şimdi göster, Karart,

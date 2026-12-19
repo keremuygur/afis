@@ -1,0 +1,27 @@
+ÜÇÜNCÜ TARAF YAZILIMLAR VE LİSANSLARI
+=====================================
+
+Menü Ekran'ın kendi kodu dışında programla birlikte gelen tek şey yazı
+tipleridir. Hepsi değiştirilmeden kullanılmıştır ve kendi lisans metinleri
+yanlarındadır. Fotoğraf ve video düzenleyici dahil bütün kod projenin kendi
+kodudur; dışarıdan kütüphane kullanılmaz.
+
+
+Yazı tipleri
+------------
+Hepsi SIL Open Font License 1.1 ile dağıtılır. Lisans metinleri
+public/ortak/yazi/ klasöründeki OFL-*.txt dosyalarındadır.
+
+  Abril Fatface      OFL-AbrilFatface.txt
+  Eczar              OFL-Eczar.txt
+  Instrument Sans    OFL-InstrumentSans.txt
+  JetBrains Mono     OFL-JetBrainsMono.txt
+  Libre Franklin     OFL-LibreFranklin.txt
+  Merriweather       OFL-Merriweather.txt
+  Montserrat         OFL-Montserrat.txt
+  Oswald             OFL-Oswald.txt
+  Rubik              OFL-Rubik.txt
+  Work Sans          OFL-WorkSans.txt
+
+OFL yazı tiplerini programla birlikte dağıtmaya izin verir; tek başına
+satılamazlar.

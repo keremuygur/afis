@@ -83,7 +83,7 @@ function yeniCiz() {
 
 // ---------------------------------------------------------------- Medya seçici
 // Kütüphaneden seçim ya da bilgisayardan doğrudan yükleme. Yüklenen dosya kütüphaneye de girer.
-function medyaSecici(box, seciliId, sec) {
+export function medyaSecici(box, seciliId, sec) {
   let filtre = 'hepsi';
   const ciz = () => {
     const logo = store.db.settings.logoId;
@@ -283,6 +283,7 @@ function gorselDuzenleyici(b, t) {
               ${m ? `<span class="bilet-kare">${kapak}</span><div class="secili-medya-bilgi"><b>${esc(m.name)}</b><span class="soluk kucuk mono">${video ? 'Video' + (m.duration ? ' · ' + Math.round(m.duration) + ' sn' : '') : 'Fotoğraf'}${m.w ? ' · ' + m.w + '×' + m.h : ''}</span></div>`
                 : `<div class="secili-medya-bilgi"><b>Görsel seçilmedi</b><span class="soluk kucuk">Kütüphaneden seçin ya da bilgisayardan yükleyin.</span></div>`}
               <span class="bosluk"></span>
+              ${m && !degistirAcik ? `<a class="btn btn-kucuk" href="#/medya/duzenle/${encodeURIComponent(m.id)}/panolar/${encodeURIComponent(b.id)}">Düzenle</a>` : ''}
               <button type="button" class="btn btn-kucuk" data-act="degistir" aria-expanded="${degistirAcik}">${degistirAcik ? ikon('kapat') + 'Kapat' : ikon('medya') + (m ? 'Değiştir' : 'Seç')}</button>
             </div>
             ${degistirAcik ? '<div data-secici style="margin-top:12px"></div>' : ''}

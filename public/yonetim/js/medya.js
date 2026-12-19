@@ -1,12 +1,23 @@
 // Fotoğraf ve video: yükleme, adlandırma, akışa ekleme.
 import { $, $$, esc, api, store, ikon, bildir, kaydetSonra, markOwnWrite, sure, boyut, ikiKez, uid } from './ortak.js';
+import * as studyo from './studyo.js';
 
 let kok = null;
 let filtre = 'hepsi';
 const yuklemeler = new Map();
 
-export function ciz(main) { kok = main; tamCiz(); }
-export function guncelle(yumusak) { if (!yumusak) gridCiz(); }
+// #/medya/duzenle/<id>[/panolar/<pano>] dosyayı tasarım stüdyosunda açar
+export function ciz(main, args = []) {
+  if (args[0] === 'duzenle') {
+    kok = null;
+    const panoya = args[2] === 'panolar' && args[3];
+    studyo.ac(main, { medyaId: args[1], donus: panoya ? '#/panolar/' + encodeURIComponent(args[3]) : '#/medya' });
+    return;
+  }
+  kok = main; tamCiz();
+}
+export function guncelle(yumusak) { if (studyo.aktifMi()) return; if (!yumusak) gridCiz(); }
+export function kapat() { studyo.kapat(); }
 
 function tamCiz() {
   kok.innerHTML = `
@@ -42,7 +53,7 @@ function tamCiz() {
 }
 
 function gridCiz() {
-  const box = $('[data-grid]', kok);
+  const box = kok && $('[data-grid]', kok);
   if (!box) return;
   const list = store.db.media.filter(m => filtre === 'hepsi' || m.type === filtre);
   const top = store.db.media.reduce((n, m) => n + (m.size || 0), 0);
@@ -56,11 +67,12 @@ function gridCiz() {
       <div class="bilet-kare">${m.type === 'video'
         ? (m.poster ? `<img src="/medya/${encodeURIComponent(m.poster)}" alt="" loading="lazy">` : `<video src="/medya/${encodeURIComponent(m.file)}#t=1" muted preload="metadata"></video>`)
         : `<img src="/medya/${encodeURIComponent(m.file)}" alt="" loading="lazy">`}
-        <span class="tur-rozet">${m.type === 'video' ? 'VİDEO' + (m.duration ? ' · ' + sure(m.duration) : '') : 'FOTO'}</span></div>
+        <span class="tur-rozet">${m.type === 'video' ? 'VİDEO' + (m.duration ? ' · ' + sure(m.duration) : '') : 'FOTO'}</span>${m.tasarimId && store.design(m.tasarimId) ? '<span class="tur-rozet tasarim-rozet">TASARIM</span>' : ''}</div>
       <input class="medya-ad" data-ad value="${esc(m.name)}" aria-label="Dosya adı">
-      <div class="medya-bilgi">${m.w && m.h ? `<span>${m.w}×${m.h}</span>` : ''}<span>${boyut(m.size)}</span>${m.w && m.w < 1280 && m.type === 'image' ? '<span style="color:var(--kirmizi)">TV için küçük</span>' : ''}</div>
+      <div class="medya-bilgi">${m.w && m.h ? `<span>${m.w}×${m.h}</span>` : ''}<span>${boyut(m.size)}</span>${m.w && m.w < 1280 && m.type === 'image' ? '<span style="color:var(--kirmizi)">TV için küçük</span>' : ''}${m.type === 'video' && m.mime && m.mime !== 'video/mp4' ? '<span style="color:var(--kirmizi)" title="Bazı TV\'ler oynatmaz. Düzenle ile MP4 olarak kaydedebilirsiniz.">MP4 değil</span>' : ''}</div>
       <div class="medya-eylem">
         <select data-akisa aria-label="Akışa ekle"><option value="">Akışa ekle…</option>${store.db.playlists.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select>
+        <a class="btn btn-kucuk" href="#/medya/duzenle/${encodeURIComponent(m.id)}">Düzenle</a>
         <button class="btn btn-sil btn-kucuk btn-ikon" data-act="sil" aria-label="Sil">${ikon('sil')}</button>
       </div>
     </article>`).join('')}</div>`;
@@ -103,7 +115,7 @@ function tikla(e) {
 
 // ---------------------------------------------------------------- Yükleme
 function yuklemeCiz() {
-  const box = $('[data-yuklemeler]', kok);
+  const box = kok && $('[data-yuklemeler]', kok);
   if (!box) return;
   box.innerHTML = [...yuklemeler.values()].map(y => `
     <div class="yukleme"><span style="min-width:0;flex:0 1 40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(y.ad)}</span>
