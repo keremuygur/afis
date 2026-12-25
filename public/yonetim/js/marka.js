@@ -1,5 +1,6 @@
-// Logo ve renkler: işletme bilgisi, logo (arka plan kaldırma), özel paletler.
-import { $, $$, P, esc, api, store, ikon, bildir, kaydetSonra, markOwnWrite, ikiKez, uid } from './ortak.js';
+// Marka: işletme bilgisi, logo (arka plan kaldırma), özel paletler.
+import { $, $$, P, esc, api, store, ikon, bildir, kaydetSonra, markOwnWrite, ikiKez, uid, panoCiz } from './ortak.js';
+import { paletSerit } from './panolar.js';
 import * as L from './logo.js';
 
 let kok = null;
@@ -20,46 +21,33 @@ function ayarKaydet(parca) {
 function tamCiz() {
   const s = ayar();
   const logo = s.logoId && store.media(s.logoId);
-  kok.innerHTML = `
-    <div class="bas"><h1>Logo ve renkler</h1><span class="bosluk"></span><span class="kayit" data-kayit>Kaydedildi</span></div>
-    <section class="fis">
-      <div class="fis-bas"><h2>İşletme</h2></div>
-      <div class="izgara-2">
-        <label class="alan"><span>İşletme adı</span><input data-s="businessName" value="${esc(s.businessName || '')}"><small>Logo yoksa panolarda bu yazılır.</small></label>
-        <label class="alan"><span>Pano alt yazısı</span><input data-s="tagline" value="${esc(s.tagline || '')}" placeholder="Fiyatlarımıza KDV dahildir."><small>Menü panolarının en altında küçük yazılır.</small></label>
-      </div>
-      <div class="izgara-2" style="margin-top:14px">
-        <label class="alan"><span>Para birimi</span><input data-s="currency" value="${esc(s.currency ?? '₺')}" style="max-width:120px" placeholder="₺"><small>Boş bırakılırsa yalnızca rakam yazılır.</small></label>
-        <div class="alan"><span>Para biriminin yeri</span>
-          <div class="parca" role="group" data-grup="currencyAfter"><button data-v="1" aria-pressed="${s.currencyAfter !== false}">140 ${esc(s.currency || '₺')}</button><button data-v="0" aria-pressed="${s.currencyAfter === false}">${esc(s.currency || '₺')}140</button></div></div>
-      </div>
-    </section>
+  const ozel = s.customPalettes || [];
+  kok.innerHTML = `<div class="sayfa sayfa-dar">
+    <header class="ust"><h1>Marka</h1><span class="kayit" data-kayit>Kaydedildi</span></header>
+    <section class="ayar"><header><h2>İşletme</h2></header><div>
+      <label class="alan"><span>İşletme adı</span><input data-s="businessName" value="${esc(s.businessName || '')}"><small>Logo yoksa panolarda bu ad yazılır.</small></label>
+      <label class="alan"><span>Panoların altındaki yazı</span><input data-s="tagline" value="${esc(s.tagline || '')}" placeholder="Fiyatlarımıza KDV dahildir."></label>
+      <div class="alan"><span>Para birimi</span><div class="para">
+        <input data-s="currency" value="${esc(s.currency ?? '₺')}" placeholder="₺" aria-label="Para birimi">
+        <div class="parca" role="group" aria-label="Para biriminin yeri" data-grup="currencyAfter"><button type="button" data-v="1" aria-pressed="${s.currencyAfter !== false}">140 ${esc(s.currency || '₺')}</button><button type="button" data-v="0" aria-pressed="${s.currencyAfter === false}">${esc(s.currency || '₺')}140</button></div></div>
+        <small>Boş bırakırsanız fiyatlar yalnızca rakamla yazılır.</small></div>
+    </div></section>
 
-    <section class="fis">
-      <div class="fis-bas"><h2>Logo</h2><span class="bosluk"></span>
-        <label class="btn btn-ana btn-kucuk">${ikon('yukle')}${logo ? 'Yeni logo yükle' : 'Logo yükle'}<input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden data-logo-dosya></label>
-        ${logo && logo.mime !== 'image/svg+xml' ? `<button class="btn btn-kucuk" data-act="logo-duzenle">${ikon('damla')}Arka planı düzenle</button>` : ''}
-      </div>
-      ${logo ? `<div class="logo-sahne">
-          <div class="logo-kutu dama"><img src="/medya/${encodeURIComponent(logo.file)}" alt="Logo, şeffaf zemin"></div>
-          <div class="logo-kutu" style="background:#14181a"><img src="/medya/${encodeURIComponent(logo.file)}" alt="Logo, koyu zemin"></div>
-          <div class="logo-kutu" style="background:#f3ede1"><img src="/medya/${encodeURIComponent(logo.file)}" alt="Logo, açık zemin"></div>
-        </div>
-        <div class="satir" style="margin-top:12px;align-items:center"><p class="soluk kucuk" style="flex:1">Koyu panoda logo kayboluyorsa, panonun ayarlarından logo rengini “Yazı rengi” yapın.</p>
-          <button class="btn btn-sil btn-kucuk" data-act="logo-kaldir">Logoyu kaldır</button></div>`
-        : `<p class="soluk">PNG en iyisidir. Beyaz veya düz renkli zeminli logoların arka planını burada kaldırabilirsiniz.</p>`}
+    <section class="ayar"><header><h2>Logo</h2><p>PNG en iyi sonucu verir. Düz renkli arka planı burada silebilirsiniz.</p></header><div>
+      ${logo ? `<div class="logo-sahne">${[['dama', '', 'şeffaf'], ['', '#111418', 'koyu'], ['', '#f4f1ea', 'açık']].map(([c, r, a]) => `<div class="logo-kutu ${c}" ${r ? `style="background:${r}"` : ''}><img src="/medya/${encodeURIComponent(logo.file)}" alt="Logo, ${a} zeminde"></div>`).join('')}</div>` : ''}
+      <div class="dugmeler"><label class="btn ${logo ? '' : 'btn-ana'}">${ikon('yukle')}${logo ? 'Yeni logo yükle' : 'Logo yükle'}<input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden data-logo-dosya></label>
+        ${logo && logo.mime !== 'image/svg+xml' ? '<button type="button" class="btn" data-act="logo-duzenle">Arka planı sil</button>' : ''}
+        ${logo ? '<button type="button" class="btn btn-sil" data-act="logo-kaldir">Logoyu kaldır</button>' : ''}</div>
+      ${logo ? '<p class="soluk kucuk">Logo koyu panoda kayboluyorsa panonun ayarlarında logo rengini “Yazı” yapın.</p>' : ''}
       <div data-arac></div>
-    </section>
+    </div></section>
 
-    <section class="fis">
-      <div class="fis-bas"><h2>Renk paletleri</h2><span class="bosluk"></span><button class="btn btn-kucuk" data-act="palet-yeni">${ikon('arti')}Palet oluştur</button></div>
-      <p class="soluk kucuk" style="margin-bottom:12px">Hazır paletler her panoda seçilebilir. Kendi renklerinizi (örneğin logonuzun renkleri) palet olarak kaydedin.</p>
+    <section class="ayar"><header><h2>Renk paletleri</h2><p>Kendi renklerinizi kaydedin, her panoda seçin.</p></header><div>
       <div data-palet-duzen></div>
-      ${(s.customPalettes || []).length ? `<h3 class="soluk kucuk" style="margin:6px 0 8px;font-weight:700;text-transform:uppercase;letter-spacing:.06em">Sizin paletleriniz</h3>
-        <div class="paletler" style="margin-bottom:16px">${s.customPalettes.map(p => `<button class="palet" data-palet-ac="${esc(p.id)}"><span class="palet-serit"><i style="background:${p.bg}"></i><i style="background:${p.ink}"></i><i style="background:${p.ac}"></i><i style="background:${p.ac2 || p.ac}"></i></span><span>${esc(p.name)}</span></button>`).join('')}</div>` : ''}
-      <h3 class="soluk kucuk" style="margin:6px 0 8px;font-weight:700;text-transform:uppercase;letter-spacing:.06em">Hazır paletler</h3>
-      <div class="paletler">${P.palettes.map(p => `<div class="palet" style="cursor:default"><span class="palet-serit"><i style="background:${p.bg}"></i><i style="background:${p.ink}"></i><i style="background:${p.ac}"></i><i style="background:${p.ac2}"></i></span><span>${esc(p.name)}</span></div>`).join('')}</div>
-    </section>`;
+      <div class="dugmeler" data-palet-ekle><button type="button" class="btn" data-act="palet-yeni">${ikon('arti')}Palet oluştur</button></div>
+      ${ozel.length ? `<h3>Sizin paletleriniz</h3><div class="palet-izgara">${ozel.map(p => `<button type="button" class="palet" data-palet-ac="${esc(p.id)}"><span class="palet-serit">${paletSerit(p)}</span><span>${esc(p.name)}</span></button>`).join('')}</div>` : ''}
+      <h3>Hazır paletler</h3><div class="palet-izgara">${P.palettes.map(p => `<div class="palet"><span class="palet-serit">${paletSerit(p)}</span><span>${esc(p.name)}</span></div>`).join('')}</div>
+    </div></section></div>`;
   kok.oninput = girdi;
   kok.onchange = e => {
     if (e.target.matches('[data-logo-dosya]')) { const f = e.target.files[0]; e.target.value = ''; if (f) logoAc(f); return; }
@@ -72,7 +60,7 @@ function tamCiz() {
 
 function girdi(e) {
   const t = e.target;
-  if (t.dataset.s) { ayarKaydet({ [t.dataset.s]: t.value }); if (t.dataset.s === 'businessName') $('#yan-ad').textContent = t.value; return; }
+  if (t.dataset.s) { ayarKaydet({ [t.dataset.s]: t.value }); return; }
   if (arac && t.dataset.a) {
     if (t.type === 'checkbox') arac[t.dataset.a] = t.checked; else arac[t.dataset.a] = +t.value;
     aracIsle();
@@ -118,23 +106,20 @@ function aracCiz() {
   if (!box) return;
   if (!arac) { box.innerHTML = ''; return; }
   box.innerHTML = `<div class="logo-arac">
+    <div><div class="logo-tuval dama"><canvas data-c></canvas></div>
+      <p class="soluk kucuk">Damalı yerler şeffaf olur. Yanlış renk siliniyorsa aşağıdaki görselde silinecek renge basın.</p>
+      <div class="logo-tuval" data-orijinal><canvas data-o></canvas></div></div>
     <div>
-      <div class="logo-tuval dama" data-tuval title="Kaldırılacak rengi seçmek için orijinal görselde tıklayın"><canvas data-c></canvas></div>
-      <p class="soluk kucuk" style="margin-top:8px">Damalı alanlar şeffaf olacak. Yanlış renk siliniyorsa aşağıdaki orijinalde silinecek renge tıklayın.</p>
-      <div class="logo-tuval" style="margin-top:10px;max-width:220px" data-orijinal><canvas data-o></canvas></div>
-    </div>
-    <div style="display:grid;gap:14px;align-content:start">
-      <label class="anahtar"><input type="checkbox" data-a="kaldir" ${arac.kaldir ? 'checked' : ''}><i></i>Arka planı kaldır</label>
-      <div class="alan"><span>Silinen renk</span><div class="satir" style="align-items:center"><span class="renk-kutu" data-renk style="background:${hex(arac.renk)}"></span><span class="mono kucuk" data-renk-kod>${hex(arac.renk)}</span></div></div>
-      <label class="alan"><span>Hassasiyet</span><input type="range" min="4" max="140" data-a="tolerans" value="${arac.tolerans}"><small>Arka plan tam gitmediyse artırın; logodan parça gidiyorsa azaltın.</small></label>
+      <label class="anahtar"><input type="checkbox" data-a="kaldir" ${arac.kaldir ? 'checked' : ''}><i></i>Arka planı sil</label>
+      <div class="renk-satir"><span class="renk-kutu" data-renk style="background:${hex(arac.renk)}"></span><span class="soluk kucuk">Silinen renk <span class="mono" data-renk-kod>${hex(arac.renk)}</span></span></div>
+      <label class="alan"><span>Hassasiyet</span><input type="range" min="4" max="140" data-a="tolerans" value="${arac.tolerans}"><small>Arka plan kaldıysa artırın, logodan parça gidiyorsa azaltın.</small></label>
       <label class="alan"><span>Kenar yumuşaklığı</span><input type="range" min="0" max="60" data-a="yumusak" value="${arac.yumusak}"></label>
       <div class="alan"><span>Nereden silinsin</span>
-        <div class="parca" role="group" data-grup="mod"><button data-v="kenar" aria-pressed="${arac.mod === 'kenar'}">Dış kenardan</button><button data-v="her" aria-pressed="${arac.mod === 'her'}">Her yerden</button></div>
-        <small>“Her yerden”, harflerin içindeki boşlukları da temizler (A, O, R gibi).</small></div>
+        <div class="parca dolu" role="group" aria-label="Nereden silinsin" data-grup="mod"><button type="button" data-v="kenar" aria-pressed="${arac.mod === 'kenar'}">Dış kenardan</button><button type="button" data-v="her" aria-pressed="${arac.mod === 'her'}">Her yerden</button></div>
+        <small>“Her yerden” harflerin içindeki boşlukları da siler.</small></div>
       <label class="anahtar"><input type="checkbox" data-a="kirp" ${arac.kirp ? 'checked' : ''}><i></i>Boş kenarları kırp</label>
-      <div class="satir"><button class="btn btn-sade" data-act="arac-kapat">Vazgeç</button><button class="btn btn-ana" data-act="arac-kaydet">${ikon('tamam')}Logoyu kaydet</button></div>
-    </div>
-  </div>`;
+      <div class="dugmeler"><button type="button" class="btn btn-ana" data-act="arac-kaydet">Logoyu kaydet</button><button type="button" class="btn btn-sade" data-act="arac-kapat">Vazgeç</button></div>
+    </div></div>`;
   const o = $('[data-o]', box);
   o.width = arac.kaynak.width; o.height = arac.kaynak.height;
   o.getContext('2d').putImageData(arac.kaynak, 0, 0);
@@ -186,25 +171,23 @@ async function aracKaydet(btn) {
 function paletCiz() {
   const box = $('[data-palet-duzen]', kok);
   if (!box) return;
+  $('[data-palet-ekle]', kok).hidden = !!paletDuzen;
   if (!paletDuzen) { box.innerHTML = ''; return; }
   const p = paletDuzen;
   const logo = ayar().logoId && store.media(ayar().logoId);
   const renkAlan = (k, ad) => `<div class="alan"><span>${ad}</span><div class="renk-alan"><input type="color" data-p="${k}" value="${p[k]}" aria-label="${ad}"><input type="text" data-p="${k}" value="${p[k]}" maxlength="7" aria-label="${ad} kodu"></div></div>`;
-  box.innerHTML = `<div class="fis" style="background:var(--kagit-2);margin-bottom:20px">
-    <div class="palet-duzen">
-      <div style="display:grid;gap:12px">
-        <label class="alan"><span>Palet adı</span><input data-p="name" value="${esc(p.name)}"></label>
-        <div class="renkler">${renkAlan('bg', 'Zemin')}${renkAlan('ink', 'Yazı')}${renkAlan('ac', 'Vurgu')}${renkAlan('ac2', 'İkinci vurgu')}</div>
-        <div data-oranlar></div>
-        ${logo ? `<div class="alan"><span>Logodaki renkler</span><div class="oneri-renkler" data-oneri></div><small>Bir renge tıklayınca son seçtiğiniz alana yazılır.</small></div>` : ''}
-        <div class="satir">
-          ${p._kayitli ? `<button class="btn btn-sil btn-kucuk" data-act="palet-sil">${ikon('sil')}Sil</button>` : ''}
-          <span style="flex:1"></span>
-          <button class="btn btn-sade" data-act="palet-kapat">Vazgeç</button><button class="btn btn-ana" data-act="palet-kaydet">${ikon('tamam')}Paleti kaydet</button></div>
-      </div>
-      <div><div class="parca" role="group" data-grup="palet-sablon" style="margin-bottom:10px">${['bistro', 'manset', 'kampanya'].map(t => `<button data-v="${t}" aria-pressed="${(p._sablon || 'bistro') === t}">${esc(P.templates.find(x => x.id === t).name)}</button>`).join('')}</div>
-        <div class="onizle" data-palet-onizle></div></div>
-    </div></div>`;
+  box.innerHTML = `<div class="palet-duzen">
+    <div>
+      <label class="alan"><span>Palet adı</span><input data-p="name" value="${esc(p.name)}"></label>
+      <div class="izgara-2">${renkAlan('bg', 'Zemin')}${renkAlan('ink', 'Yazı')}${renkAlan('ac', 'Vurgu')}${renkAlan('ac2', 'İkinci vurgu')}</div>
+      <div data-oranlar></div>
+      ${logo ? '<div class="alan"><span>Logodaki renkler</span><div class="oneri-renkler" data-oneri></div><small>Bastığınız renk son seçtiğiniz alana yazılır.</small></div>' : ''}
+      <div class="dugmeler"><button type="button" class="btn btn-ana" data-act="palet-kaydet">Paleti kaydet</button><button type="button" class="btn btn-sade" data-act="palet-kapat">Vazgeç</button>
+        ${p._kayitli ? '<button type="button" class="btn btn-sil" data-act="palet-sil">Paleti sil</button>' : ''}</div>
+    </div>
+    <div><div class="onizle"><div class="tam-kare" data-palet-onizle></div></div>
+      <div class="parca dolu" role="group" aria-label="Örnek pano" data-grup="palet-sablon">${['bistro', 'manset', 'kampanya'].map(t => `<button type="button" data-v="${t}" aria-pressed="${(p._sablon || 'bistro') === t}">${esc(P.templates.find(x => x.id === t).name)}</button>`).join('')}</div></div>
+  </div>`;
   if (logo) {
     L.yukleResim('/medya/' + encodeURIComponent(logo.file)).then(img => {
       const renkler = L.baskinRenkler(L.resimVerisi(img, 300));
@@ -225,11 +208,11 @@ function paletOnizle() {
   const s = { ...ayar(), customPalettes: [...(ayar().customPalettes || []).filter(x => x.id !== p.id), p] };
   const t = p._sablon || 'bistro';
   const ornek = store.db.boards.find(b => b.template === t) || { template: t, title: t === 'kampanya' ? 'Kampanya' : 'Menü', categoryIds: store.db.catalog.categories.slice(0, 2).map(c => c.id), promo: { badge: '%20', badgeNote: 'indirim', when: '17:00 – 19:00' }, options: {} };
-  P.mount(box, { ...ornek, template: t, paletteId: p.id }, { ...store.ctx('landscape'), settings: s });
+  panoCiz(box, { ...ornek, template: t, paletteId: p.id }, { ...store.ctx('landscape'), settings: s });
   const o1 = P.contrast(p.ink, p.bg), o2 = P.contrast(p.ac, p.bg);
-  $('[data-oranlar]', kok).innerHTML = `<div class="satir kucuk" style="gap:16px">
-    <span class="oran ${o1 < 4.5 ? 'kotu' : ''}">Yazı/zemin ${o1.toFixed(1)}:1 ${o1 < 4.5 ? '· uzaktan zor okunur' : '· iyi'}</span>
-    <span class="oran ${o2 < 3 ? 'kotu' : ''}">Vurgu/zemin ${o2.toFixed(1)}:1 ${o2 < 3 ? '· silik' : '· iyi'}</span></div>`;
+  // 4,5 ve 3: yazının ve büyük harflerin uzaktan okunması için gereken en düşük karşıtlık
+  $('[data-oranlar]', kok).innerHTML = `<span class="oran ${o1 < 4.5 ? 'kotu' : ''}">${o1 < 4.5 ? 'Yazı bu zeminde uzaktan zor okunur' : 'Yazı zeminde rahat okunur'} (${o1.toFixed(1).replace('.', ',')}:1)</span>
+    <span class="oran ${o2 < 3 ? 'kotu' : ''}">${o2 < 3 ? 'Vurgu rengi zeminde silik kalır' : 'Vurgu rengi zeminde belirgin'} (${o2.toFixed(1).replace('.', ',')}:1)</span>`;
 }
 
 // ---------------------------------------------------------------- Tıklamalar
@@ -260,12 +243,13 @@ function tikla(e) {
   }
   const act = b.dataset.act;
   if (act === 'logo-duzenle') { const logo = store.media(ayar().logoId); logoAc('/medya/' + encodeURIComponent(logo.file)); return; }
-  if (act === 'logo-kaldir') { ikiKez(b, () => { ayarKaydet({ logoId: null }); markOwnWrite(); tamCiz(); bildir('Logo kaldırıldı'); }); return; }
+  if (act === 'logo-kaldir') { ikiKez(b, () => { ayarKaydet({ logoId: null }); markOwnWrite(); tamCiz(); bildir('Logo kaldırıldı'); }, 'Logo kaldırılsın mı?'); return; }
   if (act === 'arac-kapat') { arac = null; aracCiz(); return; }
   if (act === 'arac-kaydet') { aracKaydet(b); return; }
   if (act === 'palet-yeni') {
     paletDuzen = { id: 'ozel-' + uid(), name: 'Bizim renkler', bg: '#1b1f24', ink: '#f5f2ea', ac: '#e8a23a', ac2: '#7cc4b0', _sablon: 'bistro' };
     paletCiz();
+    $('[data-p="name"]', kok).select();
     return;
   }
   if (act === 'palet-kapat') { paletDuzen = null; paletCiz(); return; }
@@ -284,6 +268,6 @@ function tikla(e) {
       ayarKaydet({ customPalettes: (ayar().customPalettes || []).filter(x => x.id !== paletDuzen.id) });
       paletDuzen = null;
       tamCiz();
-    });
+    }, 'Palet silinsin mi?');
   }
 }

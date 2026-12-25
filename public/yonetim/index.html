@@ -2,12 +2,15 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#dfe2de">
-<title>Afiş · Yönetim</title>
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0e0e10">
+<title>Afiş</title>
 <meta name="application-name" content="Afiş">
 <meta name="apple-mobile-web-app-title" content="Afiş">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<script src="/yonetim/gorunum.js"></script>
 <link rel="icon" href="/yonetim/simge.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/ortak/pano.css">
 <link rel="stylesheet" href="/yonetim/panel.css">
@@ -16,20 +19,19 @@
 <a class="atla" href="#icerik">İçeriğe geç</a>
 <div class="uygulama" id="uygulama" hidden>
   <nav class="yan" aria-label="Bölümler">
-    <div class="yan-marka">
-      <span class="yan-logo" aria-hidden="true"></span>
-      <span class="yan-ad" id="yan-ad">Afiş</span>
-    </div>
+    <span class="yan-ad"><img src="/yonetim/simge.svg" alt="" width="26" height="26">Afiş</span>
     <ul class="yan-liste" id="yan-liste"></ul>
-    <div class="yan-alt" id="yan-alt"></div>
+    <button type="button" class="yan-dur" id="yan-dur" hidden></button>
   </nav>
   <main id="icerik" class="icerik" tabindex="-1"></main>
 </div>
+<dialog class="alttan" id="diger" aria-label="Diğer bölümler"></dialog>
 <div class="giris" id="giris" hidden>
-  <form class="fis giris-fis" id="giris-form">
+  <form class="giris-form" id="giris-form">
+    <img src="/yonetim/simge.svg" alt="" width="40" height="40">
     <h1>Afiş</h1>
     <label class="alan"><span>Yönetim PIN'i</span>
-      <input id="giris-pin" type="password" inputmode="numeric" autocomplete="current-password" required>
+      <input id="giris-pin" type="password" inputmode="numeric" autocomplete="current-password" enterkeyhint="go" required>
     </label>
     <p class="hata" id="giris-hata" role="alert"></p>
     <button class="btn btn-ana" type="submit">Giriş yap</button>

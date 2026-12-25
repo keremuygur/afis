@@ -1,23 +1,25 @@
-// Menü panoları: şablon, palet, kategori seçimi ve canlı önizleme.
-import { $, $$, P, esc, api, store, ikon, bildir, kaydetSonra, markOwnWrite, ikiKez, gorununceCiz, uid } from './ortak.js';
+// Panolar: şablon, palet, kategori seçimi ve canlı önizleme.
+import { $, $$, P, esc, api, store, ikon, bildir, kaydetSonra, markOwnWrite, ikiKez, gorununceCiz, uid, kucukHtml, panoCiz, sure } from './ortak.js';
 import { dosyaYukle, KABUL } from './medya.js';
 
 let kok = null;
 let yon = 'landscape';
 let seciliId = null;
-let yeniAcik = false;
-let yeniMedya = false; // yeni pano panelinde medya seçici açık mı
-let degistirAcik = false; // düzenleyicide medya seçici açık mı
+let yeni = false;          // #/panolar/yeni
+let yeniTur = 'menu';      // yeni pano: 'menu' şablonları ya da 'medya'
+let degistirAcik = false;  // düzenleyicide medya seçici açık mı
 
 export function ciz(main, args) {
   kok = main;
+  yeni = args[0] === 'yeni';
   seciliId = args[0] && store.board(args[0]) ? args[0] : null;
   degistirAcik = false;
-  if (seciliId) duzenleyici(); else liste();
+  kok.oninput = kok.onchange = kok.onclick = null;
+  if (yeni) yeniCiz(); else if (seciliId) duzenleyici(); else liste();
 }
 export function guncelle(yumusak) {
-  if (seciliId && store.board(seciliId)) { if (!yumusak) duzenleyici(); else onizle(); }
-  else if (!yumusak) liste();
+  if (seciliId && store.board(seciliId)) { if (!yumusak) duzenleyiciKoru(); else onizle(); }
+  else if (!yumusak && !yeni) liste();
 }
 
 function tumPaletler() {
@@ -25,60 +27,48 @@ function tumPaletler() {
 }
 
 // ---------------------------------------------------------------- Liste
-function liste() {
-  const d = store.db;
-  kok.innerHTML = `
-    <div class="bas"><h1>Menü panoları</h1><span class="bas-not">Fiyatlar <a href="#/menu">Menü ve fiyatlar</a>'dan gelir; bir fiyatı değiştirince bütün panolarda değişir.</span><span class="bosluk"></span>
-      <button class="btn btn-ana" data-act="yeni">${ikon('arti')}Yeni pano</button></div>
-    <div data-yeni></div>
-    <div class="kartlar">${d.boards.map(b => {
-      const t = P.templates.find(x => x.id === b.template) || P.templates[0];
-      const m = t.kind === 'media' && store.media(b.mediaId);
-      const alt = t.kind === 'media' ? (m ? (m.type === 'video' ? 'Video' : 'Fotoğraf') + ' · ' + m.name : 'Görsel seçilmedi')
-        : t.name + (b.categoryIds && b.categoryIds.length ? ' · ' + b.categoryIds.length + ' kategori' : '');
-      return `<a class="fis pano-kart" href="#/panolar/${esc(b.id)}"><div class="onizle" data-kucuk="${esc(b.id)}"></div><h3>${esc(b.name)}</h3><p>${esc(alt)}</p></a>`;
-    }).join('')}
-    <button class="yeni-kart" data-act="yeni">${ikon('arti')}Yeni pano</button></div>`;
-  $$('[data-kucuk]', kok).forEach(box => gorununceCiz(box, () => P.mount(box, store.board(box.dataset.kucuk), store.ctx('landscape'))));
-  kok.onclick = async e => {
-    const b = e.target.closest('[data-act], [data-sablon]');
-    if (!b) return;
-    if (b.dataset.act === 'yeni') { yeniAcik = !yeniAcik; yeniMedya = false; yeniCiz(); return; }
-    if (b.dataset.act === 'medya-ac') { yeniMedya = true; yeniCiz(); return; }
-    if (b.dataset.act === 'medya-kapat') { yeniMedya = false; yeniCiz(); return; }
-    if (b.dataset.sablon) await olustur(b.dataset.sablon);
-  };
-  kok.oninput = null;
-  yeniCiz();
+function altYazi(b) {
+  const t = P.templates.find(x => x.id === b.template) || P.templates[0];
+  if (t.kind !== 'media') return t.name;
+  const m = store.media(b.mediaId);
+  return m ? (m.type === 'video' ? 'Video' : 'Fotoğraf') : 'Görsel seçilmedi';
 }
 
+function liste() {
+  const list = store.db.boards;
+  kok.innerHTML = `<div class="sayfa">
+    <header class="ust"><h1>Panolar</h1><span class="bosluk"></span>
+      ${list.length ? `<a class="btn btn-ana" href="#/panolar/yeni">${ikon('arti')}Yeni pano</a>` : ''}</header>
+    ${list.length ? `<div class="galeri">${list.map(b => `
+      <a class="kart" href="#/panolar/${esc(b.id)}"><span class="kart-kare"><span data-pano="${esc(b.id)}"></span></span>
+        <span class="kart-ad"><b>${esc(b.name)}</b><small>${esc(altYazi(b))}</small></span></a>`).join('')}</div>`
+    : `<div class="bos-durum"><h2>Henüz pano yok</h2><p>Pano, TV'de görünen tek bir sayfadır: bir menü, bir kampanya ya da bir fotoğraf. Panoları hazırlayıp Akışlar'da sıraya koyarsınız.</p>
+      <a class="btn btn-ana" href="#/panolar/yeni">${ikon('arti')}İlk panoyu hazırla</a></div>`}</div>`;
+  $$('[data-pano]', kok).forEach(box => gorununceCiz(box, () => { const b = store.board(box.dataset.pano); if (b) panoCiz(box, b, store.ctx('landscape')); }));
+}
+
+// ---------------------------------------------------------------- Yeni pano
 function yeniCiz() {
-  const box = $('[data-yeni]', kok);
-  if (!yeniAcik) { box.innerHTML = ''; return; }
   // Şablonları işletmenin kendi menüsüyle göster
   const cats = store.db.catalog.categories.slice(0, 2).map(c => c.id);
-  const menuSablon = P.templates.filter(t => t.kind !== 'media');
-  box.innerHTML = `<section class="fis yeni-pano">
-    <div class="fis-bas"><h2>Yeni pano</h2><span class="soluk kucuk">Şablonu ve renkleri sonradan değiştirebilirsiniz.</span></div>
-    <div class="yeni-gorsel${yeniMedya ? ' acik' : ''}">
-      <div class="yeni-gorsel-bas">
-        <span class="yeni-gorsel-ikon">${ikon('foto')}</span>
-        <div><h3>Fotoğraf veya video panosu</h3><p>Kampanya görseli, ürün fotoğrafı ya da tanıtım videosu tam ekran oynar. İsterseniz üstüne başlık ve fiyat yazılır.</p></div>
-        <span class="bosluk"></span>
-        ${yeniMedya ? `<button class="btn btn-sade btn-kucuk" data-act="medya-kapat">${ikon('kapat')}Vazgeç</button>` : `<button class="btn btn-ana" data-act="medya-ac">${ikon('medya')}Fotoğraf veya video seç</button>`}
-      </div>
-      ${yeniMedya ? `<div data-secici></div>` : ''}
-    </div>
-    <h3 class="ara-baslik">Menü şablonları</h3>
-    <div class="kartlar" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:14px">${menuSablon.map(t => `
-      <button class="sablon" data-sablon="${t.id}"><div class="onizle" data-ornek="${t.id}"></div><b>${esc(t.name)}</b><small>${esc(t.note)}</small></button>`).join('')}</div></section>`;
-  $$('[data-ornek]', box).forEach(el => gorununceCiz(el, () => {
+  kok.innerHTML = `<div class="sayfa">
+    <header class="ust"><a class="btn btn-sade btn-ikon geri" href="#/panolar" aria-label="Panolar">${ikon('sol')}</a><h1>Yeni pano</h1>
+      <div class="parca" role="group" aria-label="Pano türü" data-tur-sec>${[['menu', 'Menü'], ['medya', 'Fotoğraf ya da video']].map(([v, a]) => `<button type="button" data-v="${v}" aria-pressed="${yeniTur === v}">${a}</button>`).join('')}</div></header>
+    ${yeniTur === 'medya' ? '<div data-secici></div>' : `<div class="galeri">${P.templates.filter(t => t.kind !== 'media').map(t => `
+      <button type="button" class="kart" data-sablon="${t.id}"><span class="kart-kare"><span data-ornek="${t.id}"></span></span>
+        <span class="kart-ad"><b>${esc(t.name)}</b><small>${esc(t.note)}</small></span></button>`).join('')}</div>`}</div>`;
+  $$('[data-ornek]', kok).forEach(el => gorununceCiz(el, () => {
     const t = P.templates.find(x => x.id === el.dataset.ornek);
-    P.mount(el, ornekPano(t, cats), store.ctx('landscape'));
+    panoCiz(el, ornekPano(t, cats), store.ctx('landscape'));
   }));
-  const sec = $('[data-secici]', box);
+  const sec = $('[data-secici]', kok);
   if (sec) medyaSecici(sec, null, id => olustur('gorsel', id));
-  box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  kok.onclick = e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.closest('[data-tur-sec]')) { yeniTur = b.dataset.v; yeniCiz(); $(`[data-tur-sec] [data-v="${yeniTur}"]`, kok).focus(); }
+    else if (b.dataset.sablon) olustur(b.dataset.sablon);
+  };
 }
 
 // ---------------------------------------------------------------- Medya seçici
@@ -90,20 +80,16 @@ export function medyaSecici(box, seciliId, sec) {
     const list = store.db.media.filter(m => m.id !== logo);
     box.innerHTML = `<div class="msec">
       <div class="msec-ust">
-        <div class="parca" role="group" data-msec-filtre>${[['hepsi', 'Hepsi'], ['image', 'Fotoğraflar'], ['video', 'Videolar']].map(([v, a]) => `<button type="button" data-v="${v}" aria-pressed="${filtre === v}">${a}</button>`).join('')}</div>
-        <span class="bosluk"></span>
-        <label class="btn btn-kucuk">${ikon('yukle')}Bilgisayardan yükle<input type="file" hidden accept="${KABUL}" data-msec-dosya></label>
+        <div class="parca" role="group" aria-label="Tür" data-msec-filtre>${[['hepsi', 'Hepsi'], ['image', 'Fotoğraf'], ['video', 'Video']].map(([v, a]) => `<button type="button" data-v="${v}" aria-pressed="${filtre === v}">${a}</button>`).join('')}</div>
+        <label class="btn">${ikon('yukle')}Bilgisayardan yükle<input type="file" hidden accept="${KABUL}" data-msec-dosya></label>
       </div>
       <div data-msec-durum></div>
       ${list.length ? `<div class="msec-grid">${list.map(m => `
-        <button type="button" class="msec-oge" data-msec="${esc(m.id)}" data-tur="${m.type}" aria-pressed="${m.id === seciliId}" ${filtre !== 'hepsi' && filtre !== m.type ? 'hidden' : ''}>
-          <span class="bilet-kare">${m.type === 'video'
-            ? (m.poster ? `<img src="/medya/${encodeURIComponent(m.poster)}" alt="" loading="lazy">` : `<video src="/medya/${encodeURIComponent(m.file)}#t=1" muted preload="metadata"></video>`)
-            : `<img src="/medya/${encodeURIComponent(m.file)}" alt="" loading="lazy">`}
-            <span class="tur-rozet">${m.type === 'video' ? 'VİDEO' : 'FOTO'}</span></span>
-          <span class="msec-ad">${esc(m.name)}</span>
+        <button type="button" class="kutu" data-msec="${esc(m.id)}" data-tur="${m.type}" aria-pressed="${m.id === seciliId}" ${filtre !== 'hepsi' && filtre !== m.type ? 'hidden' : ''}>
+          <span class="kutu-kare">${kucukHtml(m)}${m.type === 'video' ? `<span class="rozet">${m.duration ? sure(m.duration) : 'Video'}</span>` : ''}</span>
+          <b>${esc(m.name)}</b>
         </button>`).join('')}</div>`
-      : `<p class="msec-bos">Kütüphanede henüz dosya yok. <b>Bilgisayardan yükle</b> ile ekleyin; dosya <a href="#/medya">Fotoğraf ve video</a> sayfasına da kaydedilir.</p>`}
+      : '<p class="soluk">Henüz fotoğraf ya da video yok. Bilgisayardan yüklediğiniz dosya Medya sayfasına da kaydedilir.</p>'}
     </div>`;
   };
   ciz();
@@ -127,8 +113,7 @@ export function medyaSecici(box, seciliId, sec) {
     input.value = '';
     const durum = $('[data-msec-durum]', box);
     const goster = (oran, hata) => {
-      durum.innerHTML = `<div class="yukleme"><span class="msec-dosya">${esc(f.name)}</span><span class="cubuk"><i style="width:${Math.round(oran * 100)}%"></i></span>
-        <span class="mono kucuk ${hata ? '' : 'soluk'}" style="${hata ? 'color:var(--kirmizi-koyu)' : ''}">${hata ? esc(hata) : Math.round(oran * 100) + '%'}</span></div>`;
+      durum.innerHTML = `<div class="yukleme ${hata ? 'hatali' : ''}"><span>${esc(f.name)}</span><span class="cubuk"><i style="width:${Math.round(oran * 100)}%"></i></span><span>${hata ? esc(hata) : Math.round(oran * 100) + '%'}</span></div>`;
     };
     goster(0);
     $$('button, input', box).forEach(x => { x.disabled = true; });
@@ -172,161 +157,127 @@ async function olustur(tid, mediaId) {
   });
   markOwnWrite();
   store.db.boards.push(b);
-  yeniAcik = false;
-  yeniMedya = false;
   location.hash = '#/panolar/' + b.id;
 }
 
 // ---------------------------------------------------------------- Düzenleyici
+// Ortada TV'deki hâli, sağda ayarlar. İki tür pano (menü, fotoğraf/video) aynı iskeleti kullanır.
+function iskelet(b, govde) {
+  kok.innerHTML = `<div class="uc duzenle">
+    <section class="sahne-kap">
+      <header class="ust"><a class="btn btn-sade btn-ikon geri" href="#/panolar" aria-label="Panolar">${ikon('sol')}</a>
+        <input class="baslik-ad" data-b="name" value="${esc(b.name)}" aria-label="Pano adı"><span class="kayit" data-kayit>Kaydedildi</span></header>
+      <div class="sahne"><div class="ekran-kare ${yon === 'portrait' ? 'dikey' : ''}" data-ekran><div data-kare></div></div></div>
+      <div class="oynatma"><button type="button" class="tus tus-ana" data-act="oynat" aria-label="Girişi izle">${ikon('oynat')}</button><span class="oynat-yazi">Girişi izle</span><span class="bosluk"></span>
+        <div class="parca" role="group" aria-label="TV yönü" data-grup="yon"><button type="button" data-v="landscape" aria-pressed="${yon === 'landscape'}">${ikon('yatay')}Yatay</button><button type="button" data-v="portrait" aria-pressed="${yon === 'portrait'}">${ikon('dikey')}Dikey</button></div></div>
+      <div class="sahne-alt" data-uyari></div>
+    </section>
+    <aside class="denetim" aria-label="Pano ayarları"><div class="denetim-govde" data-govde>${govde}
+      <section class="bolum"><div class="dugmeler"><button type="button" class="btn" data-act="kopya">Kopyasını oluştur</button><button type="button" class="btn btn-sil" data-act="sil">Panoyu sil</button></div></section></div></aside></div>`;
+  kok.onclick = e => tikla(e, b);
+}
+
+function parca(alan, secenekler, deger, ad) {
+  return `<div class="parca dolu" role="group" ${ad ? `aria-label="${ad}"` : ''} data-grup="${alan}">${secenekler.map(([v, a]) => `<button type="button" data-v="${v}" aria-pressed="${deger === v}">${a}</button>`).join('')}</div>`;
+}
+const anahtar = (nitelik, acik, ad) => `<label class="anahtar"><input type="checkbox" ${nitelik} ${acik ? 'checked' : ''}><i></i>${ad}</label>`;
+const yazi = (nitelik, ad, deger, ornek, not = '') => `<label class="alan"><span>${ad}</span><input ${nitelik} value="${esc(deger || '')}" placeholder="${esc(ornek)}">${not ? `<small>${not}</small>` : ''}</label>`;
+
+function paletBolumu(b, t) {
+  return `<section class="bolum"><h3>Renkler</h3><div class="palet-izgara">${tumPaletler().map(p => `<button type="button" class="palet" data-palet="${esc(p.id)}" aria-pressed="${p.id === (b.paletteId || t.palette)}"><span class="palet-serit">${paletSerit(p)}</span><span>${esc(p.name)}</span></button>`).join('')}</div>
+    <p class="soluk kucuk">Kendi renklerinizi <a href="#/marka">Marka</a> sayfasında ekleyebilirsiniz.</p></section>`;
+}
+export const paletSerit = p => [p.bg, p.ink, p.ac, p.ac2 || p.ac].map(r => `<i style="background:${esc(r)}"></i>`).join('');
+
+function logoBolumu(o) {
+  return `<section class="bolum"><h3>Logo</h3>
+    ${anahtar('data-o="showLogo"', o.showLogo !== false, 'Logoyu göster')}
+    ${store.db.settings.logoId ? `<div class="alan"><span>Logonun rengi</span>${parca('logoTone', [['auto', 'Kendi rengi'], ['ink', 'Yazı'], ['accent', 'Vurgu']], o.logoTone || 'auto', 'Logonun rengi')}</div>`
+      : '<p class="soluk kucuk">Logo yok; yerine işletme adı yazılır. <a href="#/marka">Logo yükle</a></p>'}</section>`;
+}
+
+function kategoriler(b) {
+  const cats = store.db.catalog.categories, secili = b.categoryIds;
+  const sirali = [...secili.map(id => cats.find(c => c.id === id)).filter(Boolean), ...cats.filter(c => !secili.includes(c.id))];
+  return sirali.map(c => {
+    const i = secili.indexOf(c.id);
+    return `<div><label><input type="checkbox" data-kat="${esc(c.id)}" ${i >= 0 ? 'checked' : ''}><span>${esc(c.name)}</span><small class="soluk">${c.items.length} ürün</small></label>
+      ${i > 0 ? `<button type="button" class="btn btn-sade btn-kucuk btn-ikon" data-kat-yukari="${esc(c.id)}" aria-label="${esc(c.name)} kategorisini yukarı al" title="Yukarı al">${ikon('yukari')}</button>` : ''}</div>`;
+  }).join('');
+}
+function oneCikan(b) {
+  const urunler = store.db.catalog.categories.filter(c => b.categoryIds.includes(c.id)).flatMap(c => c.items.map(u => ({ ...u, kat: c.name })));
+  return `<option value="">İlk fotoğraflı ürün</option>${urunler.map(u => `<option value="${esc(u.id)}" ${b.featuredItemId === u.id ? 'selected' : ''}>${esc(u.name)} (${esc(u.kat)})</option>`).join('')}`;
+}
+
 function duzenleyici() {
   const b = store.board(seciliId);
   const t = P.templates.find(x => x.id === b.template) || P.templates[0];
   if (t.kind === 'media') return gorselDuzenleyici(b, t);
   const promo = t.kind === 'promo';
   const o = b.options || (b.options = {});
-  const cats = store.db.catalog.categories;
-  const seciliKat = b.categoryIds || (b.categoryIds = []);
-  const sirali = [...seciliKat.map(id => cats.find(c => c.id === id)).filter(Boolean), ...cats.filter(c => !seciliKat.includes(c.id))];
-  const tumUrun = cats.flatMap(c => c.items.map(i => ({ ...i, kat: c.name, katId: c.id })));
-
-  kok.innerHTML = `
-    <div class="bas">
-      <a class="geri" href="#/panolar">${ikon('sol')}Panolar</a>
-      <span class="bosluk"></span><span class="kayit" data-kayit>Kaydedildi</span>
-    </div>
-    <div class="duzen">
-      <div>
-        <section class="fis">
-          <div class="bolum"><label class="alan"><span>Pano adı (yalnızca sizin için)</span><input data-b="name" value="${esc(b.name)}"></label></div>
-          <div class="bolum"><h3>Şablon</h3><div class="sablonlar">${P.templates.map(x => `<button class="sablon" data-sablon="${x.id}" aria-pressed="${x.id === b.template}"><div class="onizle" data-tk="${x.id}"></div><b>${esc(x.name)}</b></button>`).join('')}</div></div>
-          <div class="bolum"><h3>Renk paleti</h3><div class="paletler">${tumPaletler().map(p => `<button class="palet" data-palet="${esc(p.id)}" aria-pressed="${p.id === (b.paletteId || t.palette)}"><span class="palet-serit"><i style="background:${p.bg}"></i><i style="background:${p.ink}"></i><i style="background:${p.ac}"></i><i style="background:${p.ac2 || p.ac}"></i></span><span>${esc(p.name)}</span></button>`).join('')}</div>
-            <p class="soluk kucuk" style="margin-top:8px">Kendi renkleriniz için <a href="#/marka">Logo ve renkler</a>.</p></div>
-          <div class="bolum"><h3>Yazılar</h3>
-            <div style="display:grid;gap:10px">
-              <label class="alan"><span>Başlık</span><input data-b="title" value="${esc(b.title || '')}" placeholder="${promo ? 'Happy Hour' : 'Kahvaltı'}"></label>
-              <label class="alan"><span>Alt başlık</span><input data-b="subtitle" value="${esc(b.subtitle || '')}" placeholder="${promo ? 'Tüm kokteyllerde' : 'Her gün 08:00 – 12:00'}"></label>
-            </div></div>
-          ${promo ? kampanyaAlanlari(b) : `
-          <div class="bolum"><h3>Gösterilecek kategoriler</h3>
-            ${cats.length ? `<div class="kategori-sec">${sirali.map(c => { const on = seciliKat.includes(c.id); const i = seciliKat.indexOf(c.id); return `
-              <label><input type="checkbox" data-kat="${esc(c.id)}" ${on ? 'checked' : ''}><span>${esc(c.name)}</span><span class="soluk kucuk mono">${c.items.length}</span><span class="bosluk"></span>
-              ${on ? `<button type="button" class="btn btn-sade btn-kucuk btn-ikon" data-kat-yukari="${esc(c.id)}" aria-label="Yukarı" ${i === 0 ? 'disabled' : ''}>${ikon('yukari')}</button>` : ''}</label>`; }).join('')}</div>`
-              : '<p class="bilgi">Önce <a href="#/menu">Menü ve fiyatlar</a> bölümünde kategori ve ürün ekleyin.</p>'}
-          </div>
-          ${b.template === 'vurgu' ? `<div class="bolum"><label class="alan"><span>Öne çıkan ürün</span><select data-b="featuredItemId"><option value="">İlk fotoğraflı ürün</option>${tumUrun.filter(u => seciliKat.includes(u.katId)).map(u => `<option value="${esc(u.id)}" ${b.featuredItemId === u.id ? 'selected' : ''}>${esc(u.name)} · ${esc(u.kat)}</option>`).join('')}</select></label>
-            <label class="alan" style="margin-top:10px"><span>Üst yazı</span><input data-b="featuredLabel" value="${esc(b.featuredLabel || '')}" placeholder="Bugün öneriyoruz"></label></div>` : ''}
-          <div class="bolum"><h3>Seçenekler</h3>
-            <label class="anahtar"><input type="checkbox" data-o="showDesc" ${o.showDesc !== false ? 'checked' : ''}><i></i>Ürün açıklamaları</label><br>
-            <label class="anahtar"><input type="checkbox" data-o="showTags" ${o.showTags !== false ? 'checked' : ''}><i></i>Etiketler (Yeni, Vegan…)</label>
-          </div>`}
-          <div class="bolum"><h3>Logo</h3>
-            <label class="anahtar"><input type="checkbox" data-o="showLogo" ${o.showLogo !== false ? 'checked' : ''}><i></i>Logoyu göster</label>
-            <div class="alan" style="margin-top:8px"><span>Logo rengi</span>
-              <div class="parca" role="group" data-grup="logoTone">${[['auto', 'Orijinal'], ['ink', 'Yazı rengi'], ['accent', 'Vurgu rengi']].map(([v, a]) => `<button type="button" data-v="${v}" aria-pressed="${(o.logoTone || 'auto') === v}">${a}</button>`).join('')}</div>
-              <small>${store.db.settings.logoId ? 'Koyu zeminde koyu logo görünmüyorsa “Yazı rengi” seçin.' : 'Logo yüklenmedi; yerine işletme adı yazılır. <a href="#/marka">Logo yükle</a>'}</small>
-            </div>
-          </div>
-          <div class="silme-alani"><p>Pano silinirse bulunduğu akışlardan da çıkar.</p>
-            <button class="btn btn-kucuk" data-act="kopya">${ikon('kopya')}Kopyasını oluştur</button>
-            <button class="btn btn-sil btn-kucuk" data-act="sil">${ikon('sil')}Panoyu sil</button></div>
-        </section>
-      </div>
-      <div class="duzen-onizle">
-        <div class="onizle-ust">
-          <div class="parca" role="group" data-grup="yon"><button data-v="landscape" aria-pressed="${yon === 'landscape'}">${ikon('yatay')}Yatay TV</button><button data-v="portrait" aria-pressed="${yon === 'portrait'}">${ikon('dikey')}Dikey TV</button></div>
-          <button class="btn btn-sade btn-kucuk" data-act="oynat">${ikon('oynat')}Girişi oynat</button>
-        </div>
-        <div class="onizle ${yon === 'portrait' ? 'dikey' : ''}" data-onizle></div>
-        <div data-uyari></div>
-      </div>
-    </div>`;
-
+  b.categoryIds = b.categoryIds || [];
+  iskelet(b, `
+    <section class="bolum">
+      ${yazi('data-b="title"', 'Başlık', b.title, promo ? 'Happy Hour' : 'Kahvaltı')}
+      ${yazi('data-b="subtitle"', 'Alt başlık', b.subtitle, promo ? 'Tüm kokteyllerde' : 'Her gün 08:00–12:00')}
+    </section>
+    ${promo ? kampanyaAlanlari(b) : `
+    <section class="bolum"><h3>Menüden gösterilenler</h3>
+      ${store.db.catalog.categories.length ? `<div class="kategori-sec" data-kategoriler>${kategoriler(b)}</div>` : '<p class="soluk kucuk">Menü boş. Ürünleri ve fiyatları <a href="#/menu">Menü</a> sayfasında ekleyin.</p>'}
+      ${anahtar('data-o="showDesc"', o.showDesc !== false, 'Ürün açıklamaları')}
+      ${anahtar('data-o="showTags"', o.showTags !== false, 'Etiketler (Yeni, Vegan…)')}
+    </section>
+    ${b.template === 'vurgu' ? `<section class="bolum"><label class="alan"><span>Öne çıkan ürün</span><select data-b="featuredItemId">${oneCikan(b)}</select></label>
+      ${yazi('data-b="featuredLabel"', 'Ürünün üstündeki yazı', b.featuredLabel, 'Bugün öneriyoruz')}</section>` : ''}`}
+    <section class="bolum"><h3>Şablon</h3><div class="kutular">${P.templates.map(x => `<button type="button" class="kutu" data-sablon="${x.id}" aria-pressed="${x.id === b.template}"><span class="kutu-kare"><span data-tk="${x.id}"></span></span><b>${esc(x.name)}</b></button>`).join('')}</div></section>
+    ${paletBolumu(b, t)}
+    ${logoBolumu(o)}`);
   kok.oninput = kok.onchange = e => alanDegisti(e, b);
-  kok.onclick = e => tikla(e, b);
   onizle();
-  $$('[data-tk]', kok).forEach(el => gorununceCiz(el, () => P.mount(el, { ...b, template: el.dataset.tk, paletteId: b.paletteId }, store.ctx('landscape'))));
+  sablonlariCiz(b);
+}
+function sablonlariCiz(b) {
+  $$('[data-tk]', kok).forEach(el => gorununceCiz(el, () => panoCiz(el, { ...b, template: el.dataset.tk }, store.ctx('landscape'))));
 }
 
-function onizlemeKolonu() {
-  return `<div class="duzen-onizle">
-        <div class="onizle-ust">
-          <div class="parca" role="group" data-grup="yon"><button data-v="landscape" aria-pressed="${yon === 'landscape'}">${ikon('yatay')}Yatay TV</button><button data-v="portrait" aria-pressed="${yon === 'portrait'}">${ikon('dikey')}Dikey TV</button></div>
-          <button class="btn btn-sade btn-kucuk" data-act="oynat">${ikon('oynat')}Girişi oynat</button>
-        </div>
-        <div class="onizle ${yon === 'portrait' ? 'dikey' : ''}" data-onizle></div>
-        <div data-uyari></div>
-      </div>`;
-}
-
-function parca(alan, secenekler, deger) {
-  return `<div class="parca" role="group" data-grup="${alan}">${secenekler.map(([v, a]) => `<button type="button" data-v="${v}" aria-pressed="${deger === v}">${a}</button>`).join('')}</div>`;
-}
-
-// Fotoğraf / video panosu düzenleyicisi
+// Fotoğraf / video panosu
 function gorselDuzenleyici(b, t) {
   const o = b.options || (b.options = {});
   const m = store.media(b.mediaId);
   const video = m && m.type === 'video';
-  const kapak = m ? (video ? (m.poster ? `<img src="/medya/${encodeURIComponent(m.poster)}" alt="">` : `<video src="/medya/${encodeURIComponent(m.file)}#t=1" muted preload="metadata"></video>`) : `<img src="/medya/${encodeURIComponent(m.file)}" alt="">`) : '';
-  const yazi = b.textPos || 'alt';
-  kok.innerHTML = `
-    <div class="bas">
-      <a class="geri" href="#/panolar">${ikon('sol')}Panolar</a>
-      <span class="bosluk"></span><span class="kayit" data-kayit>Kaydedildi</span>
-    </div>
-    <div class="duzen">
-      <div>
-        <section class="fis">
-          <div class="bolum"><label class="alan"><span>Pano adı (yalnızca sizin için)</span><input data-b="name" value="${esc(b.name)}"></label></div>
-          <div class="bolum"><h3>${video ? 'Video' : 'Fotoğraf'}</h3>
-            <div class="secili-medya">
-              ${m ? `<span class="bilet-kare">${kapak}</span><div class="secili-medya-bilgi"><b>${esc(m.name)}</b><span class="soluk kucuk mono">${video ? 'Video' + (m.duration ? ' · ' + Math.round(m.duration) + ' sn' : '') : 'Fotoğraf'}${m.w ? ' · ' + m.w + '×' + m.h : ''}</span></div>`
-                : `<div class="secili-medya-bilgi"><b>Görsel seçilmedi</b><span class="soluk kucuk">Kütüphaneden seçin ya da bilgisayardan yükleyin.</span></div>`}
-              <span class="bosluk"></span>
-              ${m && !degistirAcik ? `<a class="btn btn-kucuk" href="#/medya/duzenle/${encodeURIComponent(m.id)}/panolar/${encodeURIComponent(b.id)}">Düzenle</a>` : ''}
-              <button type="button" class="btn btn-kucuk" data-act="degistir" aria-expanded="${degistirAcik}">${degistirAcik ? ikon('kapat') + 'Kapat' : ikon('medya') + (m ? 'Değiştir' : 'Seç')}</button>
-            </div>
-            ${degistirAcik ? '<div data-secici style="margin-top:12px"></div>' : ''}
-            ${video ? '<p class="soluk kucuk" style="margin-top:8px">Video sessiz oynar ve akıştaki süre boyunca başa sarar.</p>' : ''}
-          </div>
-          <div class="bolum"><h3>Yerleşim</h3>
-            ${parca('fit', [['cover', 'Ekranı doldur'], ['contain', 'Tamamını göster']], b.fit || 'cover')}
-            <p class="soluk kucuk" style="margin-top:8px">${(b.fit || 'cover') === 'cover' ? 'Kenarlardan biraz kırpılabilir; ekranda boşluk kalmaz.' : 'Görselin tamamı görünür; boş kalan kenarlar paletin zemin rengiyle dolar.'}</p>
-            ${!video && m ? `<div style="margin-top:12px"><label class="anahtar"><input type="checkbox" data-hareket ${o.motion === 'kenburns' ? 'checked' : ''}><i></i>Yavaşça yakınlaş (fotoğraf canlı dursun)</label></div>` : ''}
-          </div>
-          <div class="bolum"><h3>Üstündeki yazı</h3>
-            ${parca('textPos', [['alt', 'Altta'], ['orta', 'Ortada'], ['yok', 'Yazı yok']], yazi)}
-            ${yazi !== 'yok' ? `<div style="display:grid;gap:10px;margin-top:12px">
-              <label class="alan"><span>Başlık</span><input data-b="title" value="${esc(b.title || '')}" placeholder="Yeni: Fıstıklı Latte"></label>
-              <label class="alan"><span>Alt yazı</span><input data-b="subtitle" value="${esc(b.subtitle || '')}" placeholder="Sadece bu hafta"></label>
-              <label class="alan"><span>Fiyat ya da kısa not</span><input data-b="price" value="${esc(b.price || '')}" placeholder="165 ₺"><small>Vurgu renginde bir etiket olarak görünür. Boş bırakılabilir.</small></label>
-            </div>` : ''}
-          </div>
-          <div class="bolum"><h3>Renk paleti</h3><div class="paletler">${tumPaletler().map(p => `<button class="palet" data-palet="${esc(p.id)}" aria-pressed="${p.id === (b.paletteId || t.palette)}"><span class="palet-serit"><i style="background:${p.bg}"></i><i style="background:${p.ink}"></i><i style="background:${p.ac}"></i><i style="background:${p.ac2 || p.ac}"></i></span><span>${esc(p.name)}</span></button>`).join('')}</div>
-            <p class="soluk kucuk" style="margin-top:8px">Fiyat etiketinin ve boş kenarların rengi.</p></div>
-          <div class="bolum"><h3>Logo</h3>
-            <label class="anahtar"><input type="checkbox" data-o="showLogo" ${o.showLogo !== false ? 'checked' : ''}><i></i>Sol üstte logoyu göster</label>
-            ${store.db.settings.logoId ? `<div class="alan" style="margin-top:8px"><span>Logo rengi</span>${parca('logoTone', [['auto', 'Orijinal'], ['ink', 'Yazı rengi'], ['accent', 'Vurgu rengi']], o.logoTone || 'auto')}</div>` : `<p class="soluk kucuk" style="margin-top:6px">Logo yüklenmedi; yerine işletme adı yazılır. <a href="#/marka">Logo yükle</a></p>`}
-          </div>
-          <div class="silme-alani"><p>Pano silinirse bulunduğu akışlardan da çıkar. Fotoğraf ya da video kütüphanede kalır.</p>
-            <button class="btn btn-kucuk" data-act="kopya">${ikon('kopya')}Kopyasını oluştur</button>
-            <button class="btn btn-sil btn-kucuk" data-act="sil">${ikon('sil')}Panoyu sil</button></div>
-        </section>
-      </div>
-      ${onizlemeKolonu()}
-    </div>`;
+  const yer = b.textPos || 'alt';
+  iskelet(b, `
+    <section class="bolum">
+      ${m ? `<div class="secili-medya"><span class="kutu-kare">${kucukHtml(m)}</span><div><b>${esc(m.name)}</b><small class="soluk">${video ? 'Video' + (m.duration ? ', ' + sure(m.duration) : '') : 'Fotoğraf'}${m.w ? ', ' + m.w + '×' + m.h : ''}</small></div></div>`
+        : '<p class="soluk">Bu panoda henüz fotoğraf ya da video yok.</p>'}
+      <div class="dugmeler"><button type="button" class="btn ${m ? '' : 'btn-ana'}" data-act="degistir" aria-expanded="${degistirAcik}">${degistirAcik ? 'Vazgeç' : m ? 'Değiştir' : 'Fotoğraf ya da video seç'}</button>
+        ${m && !degistirAcik ? `<a class="btn" href="#/medya/duzenle/${encodeURIComponent(m.id)}/panolar/${encodeURIComponent(b.id)}">Stüdyoda düzenle</a>` : ''}</div>
+      ${degistirAcik ? '<div data-secici></div>' : ''}
+      ${video ? '<p class="soluk kucuk">Video sessiz oynar, akıştaki süresi dolana kadar başa sarar.</p>' : ''}
+    </section>
+    <section class="bolum"><h3>Yerleşim</h3>
+      ${parca('fit', [['cover', 'Ekranı doldur'], ['contain', 'Tamamını göster']], b.fit || 'cover', 'Yerleşim')}
+      <p class="soluk kucuk">${(b.fit || 'cover') === 'cover' ? 'Kenarlardan biraz kırpılabilir.' : 'Boş kalan kenarlar zemin rengiyle dolar.'}</p>
+      ${!video && m ? anahtar('data-hareket', o.motion === 'kenburns', 'Yavaşça yakınlaş') : ''}
+    </section>
+    <section class="bolum"><h3>Yazı</h3>
+      ${parca('textPos', [['alt', 'Altta'], ['orta', 'Ortada'], ['yok', 'Yazı yok']], yer, 'Yazının yeri')}
+      ${yer !== 'yok' ? yazi('data-b="title"', 'Başlık', b.title, 'Yeni: Fıstıklı Latte') + yazi('data-b="subtitle"', 'Alt yazı', b.subtitle, 'Sadece bu hafta')
+        + yazi('data-b="price"', 'Fiyat ya da kısa not', b.price, '165 ₺', 'Vurgu renginde etiket olarak görünür.') : ''}
+    </section>
+    ${paletBolumu(b, t)}
+    ${logoBolumu(o)}`);
   kok.oninput = kok.onchange = e => {
     if (e.target.matches('[data-hareket]')) { if (e.type === 'change') { o.motion = e.target.checked ? 'kenburns' : null; kaydet(b); } return; }
     alanDegisti(e, b);
   };
-  kok.onclick = e => tikla(e, b);
   const sec = $('[data-secici]', kok);
   if (sec) medyaSecici(sec, b.mediaId, id => {
-    const yeni = store.media(id);
-    const eski = store.media(b.mediaId);
-    if (!eski || b.name === eski.name) b.name = yeni.name;
+    const yeniM = store.media(id), eski = store.media(b.mediaId);
+    if (!eski || b.name === eski.name) b.name = yeniM.name;
     b.mediaId = id;
-    if (yeni.type === 'video') o.motion = null; else if (o.motion === undefined || (eski && eski.type === 'video')) o.motion = 'kenburns';
+    if (yeniM.type === 'video') o.motion = null; else if (o.motion === undefined || (eski && eski.type === 'video')) o.motion = 'kenburns';
     degistirAcik = false;
     kaydet(b);
     duzenleyiciKoru();
@@ -336,27 +287,21 @@ function gorselDuzenleyici(b, t) {
 
 function kampanyaAlanlari(b) {
   const pr = b.promo || (b.promo = {});
-  const img = pr.imageId && store.media(pr.imageId);
   const fotolar = store.db.media.filter(m => m.type === 'image');
-  return `<div class="bolum"><h3>Kampanya</h3>
-    <div style="display:grid;gap:10px">
-      <div class="izgara-2">
-        <label class="alan"><span>Rozet</span><input data-p="badge" value="${esc(pr.badge || '')}" placeholder="%30"></label>
-        <label class="alan"><span>Rozet alt yazısı</span><input data-p="badgeNote" value="${esc(pr.badgeNote || '')}" placeholder="indirim"></label>
-      </div>
-      <label class="alan"><span>Ne zaman</span><input data-p="when" value="${esc(pr.when || '')}" placeholder="Her gün 17:00 – 19:00"></label>
-      <label class="alan"><span>Not</span><input data-p="note" value="${esc(pr.note || '')}" placeholder="Bara sorun."></label>
-      <label class="alan"><span>Arka plan fotoğrafı</span><select data-p="imageId"><option value="">Fotoğrafsız (renkli)</option>${fotolar.map(m => `<option value="${esc(m.id)}" ${m.id === pr.imageId ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select>
-        ${!fotolar.length ? '<small>Fotoğraf eklemek için <a href="#/medya">Fotoğraf ve video</a>.</small>' : ''}</label>
-    </div></div>`;
+  return `<section class="bolum"><h3>Kampanya</h3>
+      <div class="ikili">${yazi('data-p="badge"', 'Rozet', pr.badge, '%30')}${yazi('data-p="badgeNote"', 'Rozetin altı', pr.badgeNote, 'indirim')}</div>
+      ${yazi('data-p="when"', 'Ne zaman', pr.when, 'Her gün 17:00–19:00')}
+      ${yazi('data-p="note"', 'Not', pr.note, 'Bara sorun.')}
+      <label class="alan"><span>Arkadaki fotoğraf</span><select data-p="imageId"><option value="">Fotoğrafsız</option>${fotolar.map(m => `<option value="${esc(m.id)}" ${m.id === pr.imageId ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select>
+        ${!fotolar.length ? '<small>Fotoğrafları <a href="#/medya">Medya</a> sayfasından yükleyebilirsiniz.</small>' : ''}</label></section>`;
 }
 
 let onizleT = null;
 function onizle(oynat) {
   const b = store.board(seciliId);
-  const box = $('[data-onizle]', kok);
+  const box = $('[data-ekran] [data-kare]', kok);
   if (!b || !box) return;
-  const r = P.mount(box, b, store.ctx(yon));
+  const r = panoCiz(box, b, store.ctx(yon));
   if (oynat) {
     r.stage.classList.remove('pn-play');
     void r.stage.offsetWidth;
@@ -364,10 +309,9 @@ function onizle(oynat) {
     const v = r.stage.querySelector('video');
     if (v) { v.preload = 'auto'; v.muted = true; const pr = v.play(); if (pr) pr.catch(() => {}); }
   }
-  const uyari = $('[data-uyari]', kok);
-  uyari.innerHTML = r.overflow
-    ? `<div class="uyari">${ikon('uyari')}<span>Bu kadar ürün bu panoya sığmıyor, altı kesiliyor. Bir kategoriyi başka bir panoya taşıyın, açıklamaları kapatın ya da ${yon === 'portrait' ? 'yatay' : 'dikey'} TV deneyin.</span></div>`
-    : (r.fit < 0.68 ? `<div class="bilgi" style="margin-top:12px">Yazılar küçüldü. Uzaktan okunması için bu panoda daha az ürün göstermeyi düşünün.</div>` : '');
+  $('[data-uyari]', kok).innerHTML = r.overflow
+    ? `<div class="uyari">${ikon('uyari')}<span>Ürünler bu panoya sığmıyor, alttakiler kesiliyor. Bir kategoriyi başka panoya alın, açıklamaları kapatın ya da ${yon === 'portrait' ? 'yatay' : 'dikey'} TV'de gösterin.</span></div>`
+    : r.fit < 0.68 ? '<p class="soluk kucuk">Yazılar sığmak için küçüldü. Uzaktan rahat okunması için daha az ürün gösterin.</p>' : '';
 }
 
 function kaydet(b) {
@@ -385,15 +329,36 @@ function alanDegisti(e, b) {
     const id = t.dataset.kat;
     b.categoryIds = t.checked ? [...b.categoryIds.filter(x => x !== id), id] : b.categoryIds.filter(x => x !== id);
     kaydet(b);
-    duzenleyiciKoru();
+    kategoriYenile(b);
   }
 }
+function kategoriYenile(b) {
+  const odak = odakIzi();
+  $('[data-kategoriler]', kok).innerHTML = kategoriler(b);
+  const one = $('[data-b="featuredItemId"]', kok);
+  if (one) one.innerHTML = oneCikan(b);
+  odakVer(odak);
+}
 
-// Kaydırma yerini koruyarak yeniden çiz
+// Kaydırma yerini ve odağı koruyarak yeniden çiz
 function duzenleyiciKoru() {
-  const y = window.scrollY;
+  const y = window.scrollY, govde = $('[data-govde]', kok), t = govde ? govde.scrollTop : 0, odak = odakIzi();
   duzenleyici();
+  $('[data-govde]', kok).scrollTop = t;
   window.scrollTo(0, y);
+  odakVer(odak);
+}
+function odakIzi() {
+  const a = document.activeElement;
+  if (!a || a === kok || !kok.contains(a)) return null;
+  const grup = a.closest('[data-grup]');
+  if (grup) return `[data-grup="${grup.dataset.grup}"] [data-v="${a.dataset.v}"]`;
+  for (const n of ['data-b', 'data-p', 'data-kat', 'data-kat-yukari', 'data-sablon', 'data-act']) if (a.hasAttribute(n)) return `[${n}="${CSS.escape(a.getAttribute(n))}"]`;
+  return null;
+}
+function odakVer(iz) {
+  const el = iz && $(iz, kok);
+  if (el) el.focus({ preventScroll: true });
 }
 
 async function tikla(e, b) {
@@ -411,13 +376,13 @@ async function tikla(e, b) {
     b.paletteId = el.dataset.palet;
     $$('[data-palet]', kok).forEach(x => x.setAttribute('aria-pressed', x === el));
     kaydet(b);
-    $$('[data-tk]', kok).forEach(x => P.mount(x, { ...b, template: x.dataset.tk }, store.ctx('landscape')));
+    sablonlariCiz(b);
     return;
   }
   if (el.dataset.katYukari) {
     e.preventDefault();
     const i = b.categoryIds.indexOf(el.dataset.katYukari);
-    if (i > 0) { b.categoryIds.splice(i, 1); b.categoryIds.splice(i - 1, 0, el.dataset.katYukari); kaydet(b); duzenleyiciKoru(); }
+    if (i > 0) { b.categoryIds.splice(i, 1); b.categoryIds.splice(i - 1, 0, el.dataset.katYukari); kaydet(b); kategoriYenile(b); }
     return;
   }
   const grup = el.closest('[data-grup]');
@@ -425,7 +390,7 @@ async function tikla(e, b) {
     $$('button', grup).forEach(x => x.setAttribute('aria-pressed', x === el));
     if (grup.dataset.grup === 'yon') {
       yon = el.dataset.v;
-      $('[data-onizle]', kok).classList.toggle('dikey', yon === 'portrait');
+      $('[data-ekran]', kok).classList.toggle('dikey', yon === 'portrait');
       onizle();
     } else if (grup.dataset.grup === 'logoTone') { b.options.logoTone = el.dataset.v; kaydet(b); }
     else if (grup.dataset.grup === 'fit' || grup.dataset.grup === 'textPos') { b[grup.dataset.grup] = el.dataset.v; kaydet(b); duzenleyiciKoru(); }
@@ -453,6 +418,6 @@ async function tikla(e, b) {
       for (const p of store.db.playlists) p.items = (p.items || []).filter(i => i.refId !== b.id);
       bildir('Pano silindi');
       location.hash = '#/panolar';
-    });
+    }, (() => { const n = store.db.playlists.filter(p => (p.items || []).some(i => i.refId === b.id)).length; return n ? 'Pano silinsin mi? ' + n + ' akıştan da çıkar.' : 'Pano silinsin mi?'; })());
   }
 }

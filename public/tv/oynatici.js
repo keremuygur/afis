@@ -14,7 +14,10 @@
     Q[k] = i < 0 ? '' : decodeURIComponent(p.slice(i + 1).replace(/\+/g, ' '));
   });
   var PREVIEW = Q.onizleme || '';
+  var GECIS = PREVIEW && Q.gecis || ''; // panelde geliş biçimi denenen içerik
   var LINK = Q.ekran || '';
+  // Android TV uygulaması (android/): kumanda tuşları ve önbellek uygulamadan gelir
+  var ANDROID = !PREVIEW && window.AfisAndroid ? window.AfisAndroid : null;
 
   function store(k, v) {
     try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; }
@@ -27,6 +30,8 @@
 
   var deviceId = PREVIEW ? 'onz' + randId() : (Q.cihaz || store('me_cihaz'));
   if (!deviceId) { deviceId = 'tv' + randId(); store('me_cihaz', deviceId); }
+  // Aynı tarayıcıda iki ekranın adresi açıksa her biri ayrı cihazdır; kumanda komutları karışmaz
+  if (LINK && !PREVIEW && !Q.cihaz) deviceId += '-' + LINK;
 
   var qs = (LINK ? '?ekran=' + encodeURIComponent(LINK) : '') +
     (PREVIEW ? '?onizleme=' + encodeURIComponent(PREVIEW) + '&yon=' + encodeURIComponent(Q.yon || '') : '');
@@ -91,7 +96,14 @@
     sahne.style.webkitTransform = t;
     sahne.style.transform = t;
   }
-  window.addEventListener('resize', function () { layout(); });
+  // Tam ekrana geçince ölçek değişir: hazır boyanmış katmanlar bir kez yeni ölçekte boyanır.
+  var olcuTimer = null;
+  window.addEventListener('resize', function () {
+    layout();
+    clearTimeout(olcuTimer);
+    sahne.className = 'sahne yeni-olcu';
+    olcuTimer = setTimeout(function () { sahne.className = 'sahne'; }, 200);
+  });
 
   // ------------------------------------------------------------ Yayın listesi çözümü
   function find(list, id) { return Pano.find(list, id); }
@@ -137,6 +149,7 @@
   function playableItems() {
     var pl = activePlaylist();
     if (!pl) return { pl: null, items: [] };
+    if (GECIS) return gecisDenemesi(pl);
     var clock = serverClock();
     var out = [];
     for (var i = 0; i < (pl.items || []).length; i++) {
@@ -149,6 +162,26 @@
     return { pl: pl, items: out };
   }
 
+  // Panelde geliş biçimi denenirken: önceki içerik kısa bir süre, ardından denenen içerik seçilen
+  // biçimle gelir ve ekranda kalır. Saat kuralı ve kapalı olma burada sayılmaz.
+  function kopya(o, ek) {
+    var y = {}, k;
+    for (k in o) if (o.hasOwnProperty(k)) y[k] = o[k];
+    for (k in ek) y[k] = ek[k];
+    return y;
+  }
+  function gecisDenemesi(pl) {
+    var list = [], i, hedefIdx = -1;
+    for (i = 0; i < (pl.items || []).length; i++) if (resolveRef(pl.items[i])) list.push(pl.items[i]);
+    for (i = 0; i < list.length; i++) if (list[i].id === GECIS) hedefIdx = i;
+    if (hedefIdx < 0) return { pl: pl, items: [] };
+    var once = list[(hedefIdx - 1 + list.length) % list.length], bu = list[hedefIdx];
+    return { pl: pl, items: [
+      kopya(once, { id: 'gecis-once', duration: 2, transition: 'none', schedule: null }),
+      kopya(bu, { id: 'gecis-bu', duration: 3600, transition: TR_MS[Q.tr] != null ? Q.tr : bu.transition, schedule: null })
+    ] };
+  }
+
   // ------------------------------------------------------------ Katman oluşturma
   function ctx() {
     var s = screen();
@@ -156,7 +189,11 @@
   }
 
   // Geçiş süreleri (ms). Çıkan katman girenle aynı anda biter.
-  var TR_MS = { fade: 650, slide: 750, up: 750, zoom: 650, wipe: 750, none: 0 };
+  var TR_MS = { fade: 650, black: 900, slide: 750, left: 750, up: 750, down: 750, push: 750, pushup: 750, wipe: 750, wipeup: 750, zoom: 650, zoomout: 700, none: 0 };
+  // Bu geçişlerde pano tek parça gelir; satırlar ayrıca kaymaz
+  var TEK_PARCA = { slide: 1, left: 1, up: 1, down: 1, push: 1, pushup: 1, wipe: 1, wipeup: 1 };
+  var ROW_LAG = 160;    // solma ve yakınlaşmada satırlar bu kadar sonra başlar
+  var ROWS_END = 1900;  // en geç satır (ve neon başlığın yanması) bittiğinde
   var PREP_LEAD = 2500; // sıradaki öğe geçişten bu kadar önce hazırlanır
   var REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
@@ -170,6 +207,7 @@
     layer.appendChild(ic);
     sahne.appendChild(layer);
     layer._ic = ic;
+    layer._key = renderKey(item); // hangi veriyle çizildi
     var finished = false;
     var finish = function (info) {
       if (finished) return;
@@ -184,6 +222,7 @@
       try {
         var r = Pano.render(ic, ref, ctx());
         layer._stage = r.stage;
+        rowsReady(r.stage, trOf(item));
         var bv = r.stage.querySelector('video');
         if (bv) {
           // Video panosu: video tamponlanınca hazır say
@@ -194,8 +233,7 @@
           try { bv.load(); } catch (e) {}
           return;
         }
-        clearTimeout(guard);
-        finish({ overflow: r.overflow, fit: r.fit });
+        waitImages(r.stage, function () { clearTimeout(guard); finish({ overflow: r.overflow, fit: r.fit }); });
       } catch (e) {
         clearTimeout(guard);
         finish({ error: String(e && e.message || e) });
@@ -239,6 +277,39 @@
     }
   }
 
+  // Panodaki fotoğraflar inip çözülmeden pano "hazır" sayılmaz; yoksa geçiş sırasında belirirler.
+  function waitImages(stage, cb) {
+    var imgs = stage.querySelectorAll('img'), left = imgs.length;
+    if (!left) return cb();
+    var one = function () { if (--left === 0) cb(); };
+    var ready = function (im) { if (im.decode) im.decode().then(one, one); else one(); };
+    for (var i = 0; i < imgs.length; i++) (function (im) {
+      if (im.complete) return ready(im);
+      im.onload = function () { im.onload = im.onerror = null; ready(im); };
+      im.onerror = function () { im.onload = im.onerror = null; one(); };
+    })(imgs[i]);
+  }
+
+  function trOf(item) {
+    var tr = TR_MS[item.transition] != null ? item.transition : 'fade';
+    return REDUCED && tr !== 'none' ? 'fade' : tr;
+  }
+
+  // Ekran yerinde belirirken (solma, yakınlaşma) satırlar sırayla gelir; kayarken pano tek parçadır.
+  // Satır gecikmeleri burada, geçiş başlamadan yazılır: geçişin ortasında stil değişmez.
+  function rowsReady(stage, tr) {
+    if (TEK_PARCA[tr]) { stage.className += ' pn-sakin'; return; }
+    if (tr === 'none') return;
+    stage.className += ' pn-hazir';
+    var rows = stage.querySelectorAll('[data-d]');
+    for (var i = 0; i < rows.length; i++) {
+      // Kararıp açılmada içerik geçişin ortasında görünmeye başlar
+      var ms = (+rows[i].getAttribute('data-d') + ROW_LAG + (tr === 'black' ? TR_MS.black / 2 : 0)) + 'ms';
+      rows[i].style.webkitAnimationDelay = ms;
+      rows[i].style.animationDelay = ms;
+    }
+  }
+
   // Sığdırılan fotoğrafın kenarları için bulanık dolgu: fotoğraf bir kez küçük bir tuvale
   // çizilir, CSS ile büyütülür. Her karede filtre hesaplanmaz; zayıf TV'de de akıcı kalır.
   function blurFill(img) {
@@ -271,23 +342,30 @@
   var prepTimer = null;
   var busy = false;
   var prepared = null; // { item, key, layer, info, ready, wait }
+  var paused = false;  // kumandadan donduruldu
+  var queued = 0;      // hazırlık sürerken basılan ileri (1) / geri (-1)
 
   function itemLabel(item) {
     var ref = bundle && resolveRef(item);
     return ref ? ref.name : '';
   }
 
-  function nextItem() {
+  var hedef = null;
+  function nextItem(step) {
     if (takeover && takeover.until > now()) return takeover.item;
     takeover = null;
     var r = playableItems();
     if (!r.items.length) return null;
-    var idx = -1;
+    var n = 0, idx = -1;
     if (current && current.item) {
       for (var i = 0; i < r.items.length; i++) if (r.items[i].id === current.item.id) { idx = i; break; }
-      if (idx < 0 && current.plIndex != null) idx = current.plIndex - 1;
+      // Listede yoksa (silindi ya da anlık gösterim bitti) kaldığı sıradan sürer
+      if (idx >= 0) n = idx + (step === -1 ? -1 : 1);
+      else if (current.plIndex != null) n = current.plIndex + (step === -1 ? -1 : 0);
     }
-    var n = (idx + 1) % r.items.length;
+    // Panelde zaman çizelgesinden seçilen içerik
+    if (hedef) { for (var j = 0; j < r.items.length; j++) if (r.items[j].id === hedef) n = j; hedef = null; }
+    n = (n + r.items.length) % r.items.length;
     var it = r.items[n];
     it._pl = r.pl;
     it._index = n;
@@ -305,7 +383,7 @@
     clearTimeout(prepTimer);
     if (!bundle || !screen() || blackout) return;
     var item = nextItem();
-    if (!item || (current && current.item && item.id === current.item.id && !item._takeover)) return;
+    if (!item || (current && current.item && item.id === current.item.id)) return;
     discardPrepared();
     var p = { item: item, key: renderKey(item), layer: null, info: null, ready: false, wait: null };
     prepared = p;
@@ -321,17 +399,19 @@
       prepared.key === renderKey(item) && !(prepared.info && prepared.info.error);
   }
 
-  function advance() {
+  function advance(step) {
     clearTimeout(advanceTimer);
     clearTimeout(prepTimer);
     if (busy || !bundle || !screen()) return;
-    var item = nextItem();
+    var item = nextItem(step);
     if (!item) { discardPrepared(); showIdle(); return; }
     busy = true;
     var go = function (layer, info) {
       busy = false;
       prepared = null;
+      if (!layer.parentNode) { advance(); return; } // bu arada ekran yönü değişti, sahne temizlendi
       start(item, layer, info);
+      if (queued) { var q = queued; queued = 0; advance(q); }
     };
     if (samePrepared(item)) {
       var p = prepared;
@@ -341,7 +421,74 @@
       return;
     }
     discardPrepared();
-    buildLayer(item, go);
+    // Önceden hazırlanmadı (kumandadan geçildi): önce alttaki katman boyansın, sonra geçilsin
+    buildLayer(item, function (layer, info) {
+      if (info.error || !current) go(layer, info);
+      else setTimeout(function () { go(layer, info); }, 90);
+    });
+  }
+
+  // ------------------------------------------------------------ Dondurma, ileri, geri
+  // Kalan süreye göre sıradaki geçişi kurar. Dondurulmuşken yalnızca kalan süre saklanır.
+  function schedule(left, prepMin) {
+    clearTimeout(advanceTimer);
+    clearTimeout(prepTimer);
+    left = Math.max(300, left);
+    if (paused) {
+      current.left = left;
+      if (!prepared) prepTimer = setTimeout(prepareNext, prepMin || 300); // "İleri" beklemeden geçsin
+      return;
+    }
+    current.startedAt = now() - (current.duration * 1000 - left);
+    if (takeover && current.item._takeover) takeover.until = current.item._until = now() + left - 50;
+    advanceTimer = setTimeout(advance, left);
+    if (!prepared) prepTimer = setTimeout(prepareNext, Math.max(prepMin || 300, left - PREP_LEAD));
+  }
+
+  function remaining() {
+    return paused && current.left != null ? current.left : current.duration * 1000 - (now() - current.startedAt);
+  }
+
+  function setPaused(on) {
+    if (on === paused) return;
+    if (!current || !current.layer) return;
+    var left = remaining();
+    paused = on;
+    document.body.className = document.body.className.replace(' donuk', '') + (on ? ' donuk' : '');
+    schedule(left);
+    var v = current.layer._video;
+    if (v) { try { if (on) v.pause(); else if (!blackout) playVideo(v); } catch (e) {} }
+    report({});
+  }
+
+  function playVideo(v) {
+    var pr = v.play();
+    if (pr && pr.catch) pr.catch(function () {});
+  }
+
+  function step(n) {
+    takeover = null;
+    if (busy) { queued = n; return; }
+    advance(n);
+  }
+
+  // Şu anki yer (sn): videoda videonun kendisi, panoda ve fotoğrafta ekranda kalma süresi
+  function position() {
+    if (!current || !current.layer) return null;
+    var v = current.layer._video;
+    if (v && v.duration && isFinite(v.duration)) return { t: v.currentTime, d: v.duration, video: true };
+    var d = current.duration;
+    return { t: Math.max(0, Math.min(d, d - remaining() / 1000)), d: d, video: false };
+  }
+
+  function seek(t) {
+    var p = position();
+    if (!p || !isFinite(t)) return;
+    t = Math.max(0, Math.min(p.d - 0.2, t));
+    if (p.video) { try { current.layer._video.currentTime = t; } catch (e) {} }
+    // Süresi sabit videoda yalnızca video sarılır, ekranda kalma süresi değişmez
+    if (!p.video || current.toEnd) schedule((current.duration - t) * 1000);
+    setTimeout(function () { report({}); }, 60);
   }
 
   function start(item, layer, info) {
@@ -349,17 +496,16 @@
       dropLayer(layer);
       report({ error: info.error, itemId: item.id, label: itemLabel(item) });
       // Hatalı öğeyi atla, sonsuz döngüye girmemek için kısa bekle
-      current = { item: item, layer: null, plIndex: item._index };
+      current = { item: item, layer: null, plIndex: plIndexOf(item) };
       advanceTimer = setTimeout(advance, 1500);
       return;
     }
     swapIn(layer, item);
-    var dur = Math.max(3, +item.duration || 10);
+    var dur = item.id === 'gecis-once' ? 1.5 : Math.max(3, +item.duration || 10);
     var ref = resolveRef(item);
     if (layer._video) {
       var v = layer._video;
-      var pr = v.play();
-      if (pr && pr.catch) pr.catch(function () {});
+      if (!paused) playVideo(v);
       if (!(+item.duration > 0)) {
         // Video sonuna kadar oynar
         v.onended = function () { advance(); };
@@ -367,46 +513,45 @@
       }
     }
     if (item._takeover) dur = Math.max(3, (item._until - now()) / 1000);
-    current = { item: item, layer: layer, startedAt: now(), duration: dur, plIndex: item._index, key: renderKey(item) };
-    advanceTimer = setTimeout(advance, dur * 1000);
-    var tr = TR_MS[item.transition] != null ? TR_MS[item.transition] : TR_MS.fade;
-    prepTimer = setTimeout(prepareNext, Math.max(tr + 400, dur * 1000 - PREP_LEAD));
-    report({
-      itemId: item.id, type: item.type, refId: item.refId, label: itemLabel(item),
-      playlistId: item._pl ? item._pl.id : null, playlistName: item._pl ? item._pl.name : null,
-      duration: dur, overflow: !!info.overflow, takeover: !!item._takeover
-    });
+    current = {
+      item: item, layer: layer, startedAt: now(), duration: dur, plIndex: plIndexOf(item), key: layer._key,
+      toEnd: !!layer._video && !(+item.duration > 0) && !item._takeover, overflow: !!info.overflow
+    };
+    schedule(dur * 1000, TR_MS[trOf(item)] + 400);
+    report({});
+    barDraw();
+    // Hazırlanırken veri değiştiyse eski fiyatla kalmasın
+    if (current.key !== renderKey(item)) refreshCurrent();
   }
 
+  // Anlık gösterimin listede yeri yoktur; bitince kesilen içerikten devam edilir
+  function plIndexOf(item) { return item._index != null ? item._index : (current ? current.plIndex : null); }
+
   function swapIn(layer, item) {
-    var tr = TR_MS[item.transition] != null ? item.transition : 'fade';
+    var tr = trOf(item);
     var old = [];
     for (var i = 0; i < sahne.children.length; i++) {
       var c = sahne.children[i];
       if (c !== layer && (!prepared || c !== prepared.layer)) old.push(c);
     }
     if (!old.length) tr = 'none';
-    if (REDUCED && tr !== 'none') tr = 'fade';
     var ms = TR_MS[tr];
+    // Tüm sınıflar tek seferde değişir: geçiş başladıktan sonra yalnızca ekran kartı çalışır.
+    if (layer._stage) layer._stage.className += ' pn-play';
     layer.className = 'katman' + (layer._kenburns ? ' kenburns' : '') + (tr !== 'none' ? ' gir gir-' + tr : '');
     for (var j = 0; j < old.length; j++) old[j].className += ' cik cik-' + tr;
 
-    // Pano satırları: ekran yerinde belirirken (solma, yakınlaşma) sırayla gelir;
-    // ekran kayarak gelirken tek parça kalır, iki hareket yarışmasın.
-    if (layer._stage) {
-      var st = layer._stage;
-      if (tr === 'slide' || tr === 'up' || tr === 'wipe') st.className += ' pn-play pn-sakin';
-      else if (tr === 'none') st.className += ' pn-play';
-      else setTimeout(function () { st.className += ' pn-play'; }, Math.round(ms * 0.25));
-      // Satırlar oynatılırken görünmesinler diye: pn-play eklenene kadar gizli tut
-      if (tr === 'fade' || tr === 'zoom') st.className += ' pn-bekle';
-    }
-
     setTimeout(function () {
       for (var k = 0; k < old.length; k++) dropLayer(old[k]);
-      // Geçiş bitti: katmanı sıradan hale getir (GPU katmanı serbest kalsın)
       layer.className = 'katman' + (layer._kenburns ? ' kenburns' : '');
     }, ms + 60);
+    // Hepsi yerine oturunca satırlar ana panoya geri katılır: duran yazı piksele tam oturur, net görünür
+    if (layer._stage) setTimeout(function () {
+      layer._stage.className = layer._stage.className.replace(' pn-hazir', '') + ' pn-sakin';
+      // Yakınlaşırken boyanan pano o anki ölçekte kalır; bir kez gerçek ölçekte boyat
+      layer.className += ' netles';
+      setTimeout(function () { layer.className = layer.className.replace(' netles', ''); }, 150);
+    }, ROWS_END);
   }
 
   function showIdle() {
@@ -418,6 +563,7 @@
     box.innerHTML = logo ? '<img src="' + Pano.mediaUrl(logo) + '" alt="">' : '<span>' + Pano.esc(s ? s.businessName : '') + '</span>';
     sahne.appendChild(box);
     current = null;
+    paused = false; document.body.className = document.body.className.replace(' donuk', '');
     report({ idle: true, label: 'Yayın listesi boş' });
     advanceTimer = setTimeout(advance, 15000);
   }
@@ -435,12 +581,13 @@
   function refreshCurrent() {
     if (!current || !current.item || !current.layer) return advance();
     var item = current.item;
-    if (item._takeover) return;
-    // Öğe listeden çıkarıldıysa veya liste değiştiyse hemen geç
-    var r = playableItems();
-    var still = false;
-    for (var i = 0; i < r.items.length; i++) if (r.items[i].id === item.id) { still = true; item = r.items[i]; item._pl = r.pl; item._index = i; }
-    if (!still) return advance();
+    if (!item._takeover) {
+      // Öğe listeden çıkarıldıysa veya liste değiştiyse hemen geç
+      var r = playableItems();
+      var still = false;
+      for (var i = 0; i < r.items.length; i++) if (r.items[i].id === item.id) { still = true; item = r.items[i]; item._pl = r.pl; item._index = i; }
+      if (!still) return advance();
+    } else if (!resolveRef(item)) { takeover = null; return advance(); } // gösterilen içerik silindi
     if (item.type === 'board') {
       var key = renderKey(item);
       if (key !== current.key) {
@@ -450,8 +597,7 @@
         if (nv) {
           current.layer._video = nv;
           nv.muted = true;
-          var pp = nv.play();
-          if (pp && pp.catch) pp.catch(function () {});
+          if (!paused) playVideo(nv);
         }
         current.key = key;
         current.item = item;
@@ -466,6 +612,7 @@
     bundle = b;
     if (!fromCache && b.serverTime) offset = b.serverTime - Date.now();
     if (!PREVIEW && !fromCache) { try { store('me_paket', JSON.stringify(b)); } catch (e) {} }
+    if (ANDROID && !fromCache) onbellegeVer(b);
     $('eslestir').hidden = true;
     var s = b.screen;
     var layoutChanged = !oldScreen || oldScreen.orientation !== s.orientation || oldScreen.rotate !== s.rotate;
@@ -482,12 +629,40 @@
     }
   }
 
+  // Uygulama bu ekranın oynattığı dosyaları TV'ye indirir; sunucu kapalıyken de oynar
+  function onbellegeVer(b) {
+    try {
+      var ekranS = JSON.stringify(b.screen || {}), pls = b.playlists || [], ref = '', bulundu = false, i, j;
+      for (i = 0; i < pls.length; i++) {
+        if (ekranS.indexOf('"' + pls[i].id + '"') < 0) continue;
+        bulundu = true;
+        var its = pls[i].items || [];
+        for (j = 0; j < its.length; j++) {
+          ref += ' "' + its[j].refId + '"';
+          if (its[j].type === 'board') { var bd = find(b.boards, its[j].refId); if (bd) ref += JSON.stringify(bd); }
+        }
+      }
+      ref += JSON.stringify(b.settings || {});
+      var m = b.media || [], d = {}, l = [], k;
+      for (i = 0; i < m.length; i++) {
+        if (bulundu && ref.indexOf('"' + m[i].id + '"') < 0) continue;
+        if (m[i].file) d[m[i].file] = 1;
+        if (m[i].poster) d[m[i].poster] = 1;
+      }
+      for (k in d) l.push(k);
+      ANDROID.onbellek(JSON.stringify(l));
+    } catch (e) {}
+  }
+
   var loading = false;
+  var tekrar = false; // yüklerken yeni bir değişiklik haberi geldi
   function loadBundle() {
-    if (loading) return;
+    if (loading) { tekrar = true; return; }
     loading = true;
     request('GET', API + '/paket' + qs, null, function (err, data) {
       loading = false;
+      var yine = tekrar;
+      tekrar = false;
       setOffline(!!err);
       if (err) {
         failCount++;
@@ -502,6 +677,7 @@
       lastLoadOk = Date.now();
       if (data && data.paired === false) return showPair(data.code);
       if (data) applyBundle(data, false);
+      if (yine) loadBundle();
     });
   }
 
@@ -548,23 +724,148 @@
       screenId: s ? s.id : null, version: bundle ? bundle.version : null, blackout: blackout,
       w: window.innerWidth, h: window.innerHeight, uptime: Math.round((Date.now() - bootAt) / 1000)
     };
-    for (var k in extra) body[k] = extra[k];
-    if (current && current.item && !extra.itemId && !extra.pairing && !extra.idle) {
-      body.itemId = current.item.id; body.label = itemLabel(current.item); body.type = current.item.type;
+    // Her bildirim eksiksizdir: sunucu yalnızca sonuncuyu saklar
+    if (current && current.item && !extra.pairing && !extra.idle) {
+      var it = current.item;
+      body.itemId = it.id; body.label = itemLabel(it); body.type = it.type; body.refId = it.refId;
+      body.playlistId = it._pl ? it._pl.id : null; body.playlistName = it._pl ? it._pl.name : null;
+      body.duration = current.duration; body.overflow = !!current.overflow; body.takeover = !!it._takeover;
+      body.paused = paused; body.pos = position();
     }
+    if (yan && yan.gorundu) body.yansit = true;
+    for (var k in extra) body[k] = extra[k];
     request('POST', API + '/durum' + qs, body, function () {});
   }
   setInterval(function () { report({}); }, 30000);
 
+  // ------------------------------------------------------------ Ekran yansıtma
+  // Yönetim panelindeki bilgisayarın ekranı akışın üstünde görünür; bitince akış kaldığı yerden sürer
+  var yan = null; // { oturum, no, pc, kutu, medya, durdurdu, t }
+  var RTC = !!(window.RTCPeerConnection && window.Promise && 'ontrack' in window.RTCPeerConnection.prototype);
+
+  function yanYolla(m) { request('POST', API + '/yansit' + qs, m, function () {}); }
+
+  function yanYerlestir() {
+    if (!yan) return;
+    var s = screen(), rot = (s && +s.rotate) || 0, yanik = rot === 90 || rot === 270;
+    var w = yanik ? window.innerHeight : window.innerWidth, h = yanik ? window.innerWidth : window.innerHeight;
+    var st = yan.medya.style, t = 'rotate(' + rot + 'deg)';
+    st.width = w + 'px'; st.height = h + 'px';
+    st.marginLeft = (-w / 2) + 'px'; st.marginTop = (-h / 2) + 'px';
+    st.webkitTransform = t; st.transform = t;
+  }
+
+  function yanAc(oturum, no, etiket) {
+    var durdurdu = yan ? yan.durdurdu : false;
+    if (yan && yan.oturum !== oturum) yanYolla({ tip: 'bitti', oturum: yan.oturum });
+    if (yan) yanTemizle();
+    yan = { oturum: oturum, no: no, pc: null, durdurdu: durdurdu, gorundu: false, t: null, kutu: document.createElement('div'), medya: document.createElement(etiket) };
+    yan.kutu.className = 'yansit';
+    yan.kutu.style.visibility = 'hidden'; // ilk kare gelene kadar akış görünür
+    yan.kutu.appendChild(yan.medya);
+    document.body.appendChild(yan.kutu);
+    yanYerlestir();
+    return yan;
+  }
+
+  function yanGoster(y) {
+    if (yan !== y || y.gorundu) return;
+    y.gorundu = true;
+    y.kutu.style.visibility = 'visible';
+    if (y.pc) yanYolla({ tip: 'gorundu', oturum: y.oturum, no: y.no });
+    barHide();
+    if (!paused) { setPaused(true); y.durdurdu = paused; }
+    report({});
+  }
+
+  function yanTemizle() {
+    clearTimeout(yan.t);
+    if (yan.pc) { yan.pc.ontrack = yan.pc.oniceconnectionstatechange = null; yan.pc.close(); }
+    if (yan.medya.nodeName === 'VIDEO') yan.medya.srcObject = null; else { yan.medya.onload = yan.medya.onerror = null; yan.medya.src = ''; }
+    yan.kutu.parentNode.removeChild(yan.kutu);
+  }
+
+  function yanBitir(haberVer) {
+    if (!yan) return;
+    var y = yan;
+    if (haberVer) yanYolla({ tip: 'bitti', oturum: y.oturum });
+    yanTemizle();
+    yan = null;
+    if (y.durdurdu) setPaused(false);
+    report({});
+  }
+
+  function yanHazir() { if (!PREVIEW && bundle) yanYolla({ tip: 'hazir', rtc: RTC }); }
+
+  function yanTeklif(m) {
+    var y = yanAc(m.oturum, m.no, 'video'), v = y.medya, pc;
+    function olmadi() { if (yan === y) { yanYolla({ tip: 'olmadi', oturum: y.oturum, no: y.no }); } }
+    v.autoplay = true; v.playsInline = true; v.muted = false;
+    v.onplaying = function () { yanGoster(y); };
+    try { pc = y.pc = new RTCPeerConnection({ iceServers: [] }); } catch (e) { olmadi(); return; }
+    pc.ontrack = function (e) {
+      if (v.srcObject === e.streams[0]) return;
+      v.srcObject = e.streams[0];
+      v.muted = blackout;
+      var p = v.play();
+      // Tarayıcı sesli oynatmaya izin vermiyorsa görüntü sessiz gelsin
+      if (p && p['catch']) p['catch'](function () { v.muted = true; playVideo(v); });
+    };
+    pc.oniceconnectionstatechange = function () {
+      var d = pc.iceConnectionState;
+      clearTimeout(y.t);
+      if (d === 'disconnected') y.t = setTimeout(function () { if (yan === y) yanBitir(false); }, 5000);
+      else if (d === 'failed') yanBitir(false);
+    };
+    pc.setRemoteDescription({ type: 'offer', sdp: m.sdp }).then(function () { return pc.createAnswer(); })
+      .then(function (c) { return pc.setLocalDescription(c); })
+      .then(function () {
+        return new Promise(function (tamam) {
+          if (pc.iceGatheringState === 'complete') { tamam(); return; }
+          var t = setTimeout(tamam, 1500);
+          pc.onicegatheringstatechange = function () { if (pc.iceGatheringState === 'complete') { clearTimeout(t); tamam(); } };
+        });
+      })
+      .then(function () { if (yan === y) yanYolla({ tip: 'cevap', oturum: y.oturum, no: y.no, sdp: pc.localDescription.sdp }); })
+      ['catch'](olmadi);
+  }
+
+  function yanKare(m) {
+    var y = yanAc(m.oturum, '', 'img');
+    y.medya.alt = '';
+    y.medya.onload = function () { yanGoster(y); };
+    y.medya.onerror = function () { if (yan === y) yanBitir(false); };
+    y.medya.src = API + '/kareler' + (qs ? qs + '&' : '?') + 'oturum=' + encodeURIComponent(m.oturum);
+  }
+
+  function yansit(m) {
+    if (PREVIEW || !m) return;
+    if (m.tip === 'davet') yanHazir();
+    else if (m.tip === 'teklif') yanTeklif(m);
+    else if (m.tip === 'kare') yanKare(m);
+    else if (m.tip === 'dur' && yan && yan.oturum === m.oturum) yanBitir(false);
+  }
+  window.addEventListener('resize', yanYerlestir);
+
   // ------------------------------------------------------------ Komutlar
   function command(c) {
     if (!c || !c.action) return;
-    if (c.action === 'next') { takeover = null; advance(); }
+    if (yan && yan.gorundu) {
+      // Yansıtma sürerken alttaki akış oynatılmaz; "Şimdi göster" ise yansıtmayı kapatır
+      if (/^(next|prev|go|pause|play|seek)$/.test(c.action)) return;
+      if (c.action === 'show') yanBitir(true);
+    }
+    if (c.action === 'next') step(1);
+    else if (c.action === 'prev') step(-1);
+    else if (c.action === 'go' && c.itemId) { hedef = c.itemId; step(1); }
+    else if (c.action === 'pause') setPaused(true);
+    else if (c.action === 'play') setPaused(false);
+    else if (c.action === 'seek') { var at = position(); if (at) seek(c.by != null ? at.t + +c.by : +c.to); }
     else if (c.action === 'reload') { location.reload(); }
     else if (c.action === 'identify') {
       var s = screen();
       $('tani-ad').textContent = s ? s.name : 'Bu ekran';
-      $('tani-alt').textContent = s ? (s.orientation === 'portrait' ? 'Dikey' : 'Yatay') + ' · ' + window.innerWidth + '×' + window.innerHeight : '';
+      $('tani-alt').textContent = s ? (s.orientation === 'portrait' ? 'Dikey' : 'Yatay') + ', ' + window.innerWidth + '×' + window.innerHeight : '';
       $('tani').hidden = false;
       clearTimeout(command._t);
       command._t = setTimeout(function () { $('tani').hidden = true; }, 8000);
@@ -572,11 +873,13 @@
     else if (c.action === 'blackout') {
       blackout = !!c.on;
       $('karart').hidden = !blackout;
+      if (yan && yan.medya.nodeName === 'VIDEO') yan.medya.muted = blackout;
       var v = current && current.layer && current.layer._video;
-      if (v) { try { if (blackout) v.pause(); else v.play(); } catch (e) {} }
+      if (v) { try { if (blackout) v.pause(); else if (!paused) playVideo(v); } catch (e) {} }
       report({});
     }
     else if (c.action === 'show' && c.refId) {
+      setPaused(false);
       var until = now() + Math.max(5, +c.duration || 30) * 1000;
       takeover = { item: { id: 'anlik-' + c.refId, type: c.type === 'board' ? 'board' : 'media', refId: c.refId, duration: c.duration, transition: c.transition || 'zoom', fit: c.fit, _takeover: true, _until: until }, until: until };
       takeover.item._until = until;
@@ -595,8 +898,9 @@
     }
     try { es = new EventSource(API + '/akis' + qs); } catch (e) { setInterval(loadBundle, 15000); return; }
     es.addEventListener('sync', function () {
-      clearTimeout(syncTimer);
-      syncTimer = setTimeout(loadBundle, 200 + Math.random() * 600);
+      // Bekleyen yükleme ertelenmez: panelde art arda düzenleme yapılırken de TV güncel kalır
+      if (syncTimer) return;
+      syncTimer = setTimeout(function () { syncTimer = null; loadBundle(); }, 200 + Math.random() * 600);
     });
     es.addEventListener('paired', function () { loadBundle(); });
     es.addEventListener('cmd', function (e) {
@@ -604,8 +908,15 @@
       try { c = JSON.parse(e.data); } catch (x) {}
       command(c);
     });
+    es.addEventListener('yansit', function (e) {
+      var m = null;
+      try { m = JSON.parse(e.data); } catch (x) {}
+      yansit(m);
+    });
     es.addEventListener('hello', function () {
       setOffline(false);
+      // Sayfa yansıtma sırasında yenilendiyse panel yeniden bağlansın
+      if (!yan) yanHazir();
       // Bağlantı geri geldiyse kaçırılan değişiklikleri al
       if (Date.now() - lastLoadOk > 5000) loadBundle();
     });
@@ -628,7 +939,7 @@
   // Hata olursa döngü durmasın
   window.onerror = function (msg) {
     report({ error: String(msg).slice(0, 200) });
-    if (!busy) { clearTimeout(advanceTimer); advanceTimer = setTimeout(advance, 3000); }
+    if (!busy && !paused) { clearTimeout(advanceTimer); advanceTimer = setTimeout(advance, 3000); }
   };
 
   // ------------------------------------------------------------ Tam ekran
@@ -638,19 +949,158 @@
     if (f && !(document.fullscreenElement || document.webkitFullscreenElement)) { try { f.call(d); } catch (e) {} }
     $('ipucu').hidden = true;
   }
-  if (!PREVIEW) {
+  if (!PREVIEW && !ANDROID) {
     document.addEventListener('keydown', function (e) {
-      if (e.keyCode === 13 || e.keyCode === 32 || e.key === 'Enter') fullscreen();
+      if ((e.keyCode === 13 || e.key === 'Enter') && !onBar(e.target)) fullscreen();
     });
-    document.addEventListener('click', fullscreen);
+    document.addEventListener('click', function (e) { if (!onBar(e.target)) fullscreen(); });
     var canFs = document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen;
     if (canFs && window.innerHeight < window.screen.height - 40) {
       $('ipucu').hidden = false;
       setTimeout(function () { $('ipucu').hidden = true; }, 8000);
     }
-  } else {
-    document.body.style.cursor = 'default';
   }
+
+  // ------------------------------------------------------------ Oynatma çubuğu
+  // Fare oynayınca görünür, durunca kaybolur. Yayını izleyen müşteri görmez.
+  var bar = $('oynat'), barRange = $('oyn-yer');
+  var barTimer = null, barTick = null, barDrag = false, barOver = false, lastX = null, lastY = null;
+
+  function onBar(el) {
+    while (el && el !== document) { if (el === bar) return true; el = el.parentNode; }
+    return false;
+  }
+  function clock(s) {
+    s = Math.max(0, Math.floor(s));
+    var m = Math.floor(s / 60), r = s % 60;
+    return m + ':' + (r < 10 ? '0' : '') + r;
+  }
+  function barOpen() { return bar.className.indexOf('acik') >= 0; }
+
+  function barDraw() {
+    if (!bar || !barOpen()) return;
+    var p = position();
+    if (!p) { barHide(); return; }
+    bar.className = 'oynat acik' + (paused ? ' durdu' : '') + (p.video ? ' videolu' : '');
+    $('oyn-dur').setAttribute('aria-label', paused ? 'Oynat' : 'Dondur');
+    $('oyn-dur').title = paused ? 'Oynat (boşluk)' : 'Dondur (boşluk)';
+    var pl = current.item._pl ? playableItems().items : [];
+    $('oyn-ad').textContent = itemLabel(current.item);
+    $('oyn-sira').textContent = pl.length ? (current.plIndex + 1) + ' / ' + pl.length : 'Anlık';
+    if (!barDrag) { barRange.max = p.d; barRange.value = p.t; }
+    var t = barDrag ? +barRange.value : p.t;
+    $('oyn-sure').textContent = clock(t) + ' / ' + clock(p.d);
+    barRange.setAttribute('aria-valuetext', clock(t) + ' / ' + clock(p.d));
+    barRange.style.backgroundSize = (p.d ? t / p.d * 100 : 0) + '% 100%';
+  }
+  function barShow() {
+    if (yan && yan.gorundu) return;
+    if (!current || !current.layer || !$('eslestir').hidden) return;
+    if (!barOpen()) {
+      bar.className = 'oynat acik';
+      document.body.className += ' fareli';
+      $('ipucu').hidden = true;
+      clearInterval(barTick);
+      barTick = setInterval(barDraw, 250);
+    }
+    barDraw();
+    clearTimeout(barTimer);
+    barTimer = setTimeout(function () { if (!barDrag && !barOver) barHide(); }, ANDROID ? 6000 : 2600);
+  }
+  function barHide() {
+    clearTimeout(barTimer);
+    clearInterval(barTick);
+    bar.className = 'oynat';
+    document.body.className = document.body.className.replace(' fareli', '');
+    if (onBar(document.activeElement)) document.activeElement.blur();
+  }
+
+  document.addEventListener('mousemove', function (e) {
+    // Tarayıcı, fare durduğu yerde de olay üretebilir; gerçek hareketi ara
+    var moved = lastX != null && Math.abs(e.clientX - lastX) + Math.abs(e.clientY - lastY) > 2;
+    lastX = e.clientX; lastY = e.clientY;
+    if (moved) { barOver = onBar(e.target); barShow(); }
+  });
+  document.addEventListener('mouseout', function (e) { if (!e.relatedTarget) { barOver = false; if (!barDrag) barHide(); } });
+  document.addEventListener('touchstart', function () { barShow(); });
+  bar.addEventListener('focusin', function () { barShow(); });
+  // Düğme odakta kalmasın: sonraki Enter tam ekran, ok tuşları ileri/geri olarak çalışsın
+  bar.addEventListener('mousedown', function (e) { if (e.target !== barRange) e.preventDefault(); });
+  bar.addEventListener('click', function (e) {
+    var b = e.target;
+    while (b && b !== bar && b.tagName !== 'BUTTON') b = b.parentNode;
+    if (!b || b === bar) return;
+    var k = b.getAttribute('data-k');
+    if (k === 'dur') setPaused(!paused);
+    else if (k === 'ayar') { if (ANDROID) { try { ANDROID.ayarlar(); } catch (x) {} } }
+    else if (k === 'tam') { if (document.fullscreenElement) document.exitFullscreen(); else fullscreen(); }
+    else command({ action: k, by: b.getAttribute('data-by') });
+    barShow();
+  });
+  barRange.addEventListener('input', function () { barDrag = true; barDraw(); });
+  barRange.addEventListener('change', function () { barDrag = false; seek(+barRange.value); barRange.blur(); barShow(); });
+  var dragEnd = function () { setTimeout(function () { barDrag = false; }, 50); };
+  barRange.addEventListener('mouseup', dragEnd);
+  barRange.addEventListener('touchend', dragEnd);
+  if (!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen) || PREVIEW || ANDROID) $('oyn-tam').hidden = true;
+  if (ANDROID) { $('oyn-ayar').hidden = false; document.body.className += ' android'; }
+
+  // Android kumandası: ok tuşları ve OK çubuğu açar; açıkken düğmeler arasında gezdirir.
+  // Medya tuşları (oynat, durdur, ileri, geri) uygulamadan afisKumanda ile gelir.
+  function dugmeler() {
+    var l = bar.getElementsByTagName('button'), o = [];
+    for (var i = 0; i < l.length; i++) if (!l[i].hidden && l[i].offsetParent !== null) o.push(l[i]);
+    return o;
+  }
+  function kumandaTusu(e) {
+    var c = e.keyCode;
+    if (c !== 37 && c !== 38 && c !== 39 && c !== 40 && c !== 13 && c !== 23) return false;
+    if (!current || !current.layer || !$('eslestir').hidden) return false;
+    e.preventDefault();
+    var a = document.activeElement;
+    if (!barOpen() || !onBar(a) || a === barRange) { barShow(); $('oyn-dur').focus(); return true; }
+    var dz = dugmeler(), i = dz.indexOf(a);
+    if (c === 37 && i > 0) dz[i - 1].focus();
+    else if (c === 39 && i < dz.length - 1) dz[i + 1].focus();
+    else if (c === 13 || c === 23) a.click();
+    barShow();
+    return true;
+  }
+  if (ANDROID) {
+    window.afisKumanda = function (k) {
+      if (yan && yan.gorundu) return;
+      if (!current || !current.layer || !$('eslestir').hidden) return;
+      var p = position();
+      if (k === 'dur') setPaused(!paused);
+      else if (k === 'oynat') setPaused(false);
+      else if (k === 'durdur') setPaused(true);
+      else if (k === 'sonraki') step(1);
+      else if (k === 'onceki') step(-1);
+      else if (k === 'ileri' || k === 'geri') {
+        if (p && p.video) seek(p.t + (k === 'ileri' ? 10 : -10)); else step(k === 'ileri' ? 1 : -1);
+      }
+      barShow();
+    };
+    window.afisGeri = function () { if (yan && yan.gorundu) { yanBitir(true); return true; } if (barOpen()) { barHide(); return true; } return false; };
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (yan && yan.gorundu) {
+      // Esc ya da kumandadaki Geri (Samsung 10009, LG 461) yansıtmayı kapatır
+      if (e.keyCode === 27 || e.keyCode === 10009 || e.keyCode === 461) { e.preventDefault(); yanBitir(true); }
+      return;
+    }
+    if (ANDROID && kumandaTusu(e)) return;
+    if (onBar(e.target) || !current || !current.layer) return;
+    var c = e.keyCode, done = true;
+    if (c === 32 || c === 179 || c === 10252) setPaused(!paused);
+    else if (c === 19 || c === 413) setPaused(true);
+    else if (c === 415) setPaused(false);
+    else if (c === 39 || c === 176 || c === 417) step(1);
+    else if (c === 37 || c === 177 || c === 412) step(-1);
+    else done = false;
+    if (done) { e.preventDefault(); barShow(); }
+  });
 
   // ------------------------------------------------------------ Başlat
   layout();

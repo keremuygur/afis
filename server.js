@@ -151,14 +151,33 @@ function sendToScreen(screen, event, data) {
   return n;
 }
 
+// --- Ekran yansıtma: panel ile TV'yi tanıştırır, gerekirse JPEG kareleri taşır
+const YANSIT_PANEL = new Set(['davet', 'teklif', 'kare', 'dur']);
+const YANSIT_TV = new Set(['hazir', 'cevap', 'gorundu', 'olmadi', 'bitti']);
+const kareAlan = new Map(); // deviceId -> { res, oturum, son }
+function kareKapat(id, dur) {
+  const a = kareAlan.get(id);
+  if (!a) return;
+  kareAlan.delete(id);
+  a.res.end();
+  const d = devices.get(id);
+  if (dur && d) for (const s of d.streams) sseSend(s, 'yansit', { tip: 'dur', oturum: a.oturum, cihaz: id });
+}
+setInterval(() => {
+  // Kare gelmez olduysa (panel kapandı, bilgisayar uyudu) TV akışa döner
+  for (const [id, a] of kareAlan) if (Date.now() - a.son > 5000) kareKapat(id, true);
+}, 1000);
+
 function deviceSummary() {
   const now = Date.now();
   return [...devices.values()].map(d => {
     const screen = screenForDevice(d.id) || (d.screenLink && db.screens.find(s => s.id === d.screenLink)) || null;
     return {
       id: d.id, code: d.code, ua: d.ua, ip: d.ip, lastSeen: d.lastSeen,
+      bagli: d.streams.size > 0, // canlı bağlantısı şu an açık
       online: d.streams.size > 0 || now - d.lastSeen < 45000,
-      status: d.status, screenId: screen ? screen.id : null, preview: !!d.preview
+      // yas: durumun kaç ms önce geldiği (panelin saati sunucununkinden farklı olabilir)
+      status: d.status, yas: d.status ? now - d.status.at : 0, screenId: screen ? screen.id : null, preview: !!d.preview
     };
   }).filter(d => !d.preview);
 }
@@ -194,7 +213,7 @@ const MIME = {
   '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
   '.gif': 'image/gif', '.webp': 'image/webp', '.avif': 'image/avif', '.ico': 'image/x-icon',
   '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.webm': 'video/webm', '.mov': 'video/quicktime',
-  '.ogv': 'video/ogg', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.txt': 'text/plain; charset=utf-8'
+  '.ogv': 'video/ogg', '.apk': 'application/vnd.android.package-archive', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.txt': 'text/plain; charset=utf-8'
 };
 
 function send(res, status, body, headers) {
@@ -376,6 +395,23 @@ async function api(req, res, url) {
       devicesChanged();
       return send(res, 200, { ok: true });
     }
+    if (action === 'yansit' && method === 'POST') {
+      const m = await readBody(req, 256 * 1024);
+      const screen = resolveScreen();
+      if (preview || !screen || !YANSIT_TV.has(m.tip)) return send(res, 400, { error: 'Geçersiz ileti' });
+      const ileti = { tip: m.tip, oturum: String(m.oturum || ''), no: String(m.no || ''), sdp: m.sdp ? String(m.sdp) : undefined, rtc: !!m.rtc, cihaz: deviceId, screenId: screen.id };
+      for (const s of adminStreams) sseSend(s, 'yansit', ileti);
+      return send(res, 200, { ok: true });
+    }
+    if (action === 'kareler' && method === 'GET') {
+      kareKapat(deviceId, false);
+      res.writeHead(200, { 'Content-Type': 'multipart/x-mixed-replace; boundary=kare', 'Cache-Control': 'no-store', 'Connection': 'close' });
+      res.write('--kare\r\n');
+      const alan = { res, oturum: String(url.searchParams.get('oturum') || ''), son: Date.now() };
+      kareAlan.set(deviceId, alan);
+      req.on('close', () => { if (kareAlan.get(deviceId) === alan) kareAlan.delete(deviceId); });
+      return;
+    }
     if (action === 'akis' && method === 'GET') {
       sseOpen(req, res);
       dev.streams.add(res);
@@ -464,6 +500,54 @@ async function api(req, res, url) {
     return send(res, 200, item);
   }
 
+  // Panelde gösterilen küçük kopya (tarayıcıda üretilir). Yayını değiştirmez: TV'lere haber verilmez.
+  if (head === 'media' && parts[2] === 'kucuk' && method === 'POST') {
+    const item = db.media.find(m => m.id === parts[1]);
+    if (!item) return send(res, 404, { error: 'Medya yok' });
+    const file = item.id + '-kucuk' + (String(req.headers['content-type']).startsWith('image/png') ? '.png' : '.jpg');
+    await streamTo(req, path.join(MEDIA_DIR, file), 10 * 1024 * 1024);
+    item.kucuk = file;
+    if (!saveTimer) saveTimer = setTimeout(saveNow, 250);
+    return send(res, 200, item);
+  }
+
+  if (head === 'yansit' && parts[1] === 'kare' && method === 'POST') {
+    const parca = [];
+    let boy = 0;
+    for await (const c of req) {
+      boy += c.length;
+      if (boy > 4 * 1024 * 1024) return send(res, 413, { error: 'Kare çok büyük' });
+      parca.push(c);
+    }
+    const jpeg = Buffer.concat(parca);
+    const bas = 'Content-Type: image/jpeg\r\nContent-Length: ' + jpeg.length + '\r\n\r\n';
+    for (const id of String(url.searchParams.get('cihazlar') || '').split(',')) {
+      const a = kareAlan.get(id);
+      if (!a) continue;
+      a.son = Date.now();
+      // Yavaş TV'de kareler birikip gecikme yapmasın: önceki gitmediyse bu kare atlanır
+      if (a.res.writableNeedDrain) continue;
+      // Sınır kareden hemen sonra yazılır; tarayıcı kareyi sınırı görünce çizer
+      a.res.write(Buffer.concat([Buffer.from(bas), jpeg, Buffer.from('\r\n--kare\r\n')]));
+    }
+    return send(res, 200, { ok: true });
+  }
+  if (head === 'yansit' && !parts[1] && method === 'POST') {
+    const m = await readBody(req, 256 * 1024);
+    if (!YANSIT_PANEL.has(m.tip)) return send(res, 400, { error: 'Geçersiz ileti' });
+    const ileti = { tip: m.tip, oturum: String(m.oturum || ''), no: String(m.no || ''), sdp: m.sdp ? String(m.sdp) : undefined };
+    let n = 0;
+    if (m.cihaz) {
+      const d = devices.get(String(m.cihaz));
+      if (d) for (const s of d.streams) { sseSend(s, 'yansit', ileti); n++; }
+    } else {
+      const screen = db.screens.find(s => s.id === m.ekran);
+      if (!screen) return send(res, 404, { error: 'Ekran yok' });
+      n = sendToScreen(screen, 'yansit', ileti);
+    }
+    return send(res, 200, { ok: true, delivered: n });
+  }
+
   if (head === 'screens' && parts[2] === 'komut' && method === 'POST') {
     const screen = db.screens.find(s => s.id === parts[1]);
     if (!screen) return send(res, 404, { error: 'Ekran yok' });
@@ -534,7 +618,7 @@ async function api(req, res, url) {
     if (method === 'DELETE') {
       const [removed] = list.splice(idx, 1);
       if (head === 'media') {
-        for (const f of [removed.file, removed.poster]) {
+        for (const f of [removed.file, removed.poster, removed.kucuk]) {
           if (f) fs.unlink(path.join(MEDIA_DIR, f), () => {});
         }
         if (db.settings.logoId === removed.id) db.settings.logoId = null;

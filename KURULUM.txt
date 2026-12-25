@@ -45,48 +45,85 @@ yönetim adresini açıp kullanabilirsiniz.
 a. TV'de (veya TV'ye bağlı Android kutusunda, Fire Stick'te, mini PC'de)
    tarayıcıyı açın ve TV adresini yazın:  192.168.1.20:8080/tv
 b. TV ekranında 4 haneli bir kod çıkar.
-c. Yönetim panelinde Ekranlar > "Ekran ekle" deyin, kodu yazın, ekrana bir ad
-   verin (Kasa üstü, Bar arkası...), yatay ya da dikey seçin.
+c. Yönetim panelinde Ekranlar sayfasını açın. Bekleyen TV'nin kodu orada
+   görünür; yanındaki "Bağla" düğmesine basın. Ekrana bir ad verin (Kasa üstü,
+   Bar arkası...), yatay ya da dikey seçin. Kod görünmüyorsa + düğmesine basıp
+   TV'deki kodu kendiniz yazın.
 d. TV'de tam ekrana geçin. Bundan sonra TV'ye dokunmanız gerekmez.
 
 İpuçları:
 - Adresi TV tarayıcısında yer imlerine ekleyin; TV açılınca oradan açın.
-- Android kutularda bir "kiosk tarayıcı" uygulaması adresi açılışta kendisi açar.
+- Android TV ve Android kutularda tarayıcı yerine "Afiş Ekran" uygulamasını
+  kullanın (aşağıda).
 - Mini PC'de:  chrome --kiosk http://192.168.1.20:8080/tv
 - TV'nin enerji tasarrufu, ekran koruyucusu ve otomatik kapanmasını kapatın.
-- Dikey asılan TV'de görüntü yan duruyorsa: Ekranlar > Ayarlar > Döndür.
+- Dikey asılan TV'de görüntü yan duruyorsa: Ekranlar'da ekranı seçin,
+  Ayarlar > Görüntüyü döndür.
 
+
+ANDROID TV UYGULAMASI (Afiş Ekran)
+- Kurulum: TV'nin tarayıcısında  192.168.1.20:8080/indir/afis-ekran.apk
+  adresini açın ya da bu dosyayı (public/indir/afis-ekran.apk) USB belleğe
+  kopyalayıp TV'de dosya yöneticisiyle açın. TV "bilinmeyen kaynak" izni
+  isterse verin.
+- İlk açılışta bilgisayarın IP'sini ve portunu yazıp "Bağlan ve oynat"a
+  basın. Adres siz değiştirene kadar saklanır; TV'de 4 haneli kod çıkar,
+  yukarıdaki gibi Ekranlar'da bağlayın.
+- TV açılınca uygulama kendiliğinden başlar (ayarlardan kapatılabilir).
+- Bilgisayar kapalıyken son aldığı akışı, panoları, fotoğraf ve videoları
+  TV'nin hafızasından oynatmaya devam eder.
+- "TV'deki veya USB'deki dosyaları oynat" ile TV hafızasındaki ya da takılı
+  USB bellekteki bir klasör sırayla, durmadan oynatılır.
+- Kumanda: herhangi bir ok ya da OK tuşu, veya fare hareketi oynatıcı
+  düğmelerini gösterir. Oynat/Duraklat, İleri/Geri sarma, Sonraki/Önceki ve
+  kanal tuşları çalışır. Menü tuşu ya da iki kez Geri ayarları açar.
+- Uygulamayı güncellerken aynı bilgisayarda derlenmiş sürümü kurun: imza
+  anahtarı bu bilgisayarda (~/.afis-araclar/afis-ekran.keystore) durur,
+  onu yedekleyin. Anahtar kaybolursa TV'deki uygulama silinip yeniden kurulur.
+
+EKRAN YANSITMA (bilgisayarın ekranını TV'de gösterme)
+- Afiş'in çalıştığı bilgisayarda yönetimi  localhost:8080/yonetim  adresinden,
+  Chrome ya da Edge ile açın. 192.168... adresinde tarayıcı buna izin vermez.
+- Ekranlar > Yansıt: TV'leri işaretleyin, "Ekran seç ve yansıt"a basın ve
+  bütün ekranı, bir pencereyi ya da bir sekmeyi seçin.
+- Bitirmek için soldaki "Durdur"a ya da TV'de Geri (klavyede Esc) tuşuna basın.
+  Yönetim sekmesi kapanınca da biter; TV akışa kaldığı yerden döner.
+- Telefonun ekranı yansıtılamaz.
 
 4) GÜNLÜK KULLANIM
 ------------------
-- Menü ve fiyatlar: ürün ve fiyatları buradan değiştirin; bütün panolar ve
+- Menü: ürün ve fiyatları buradan değiştirin; bütün panolar ve
   TV'ler birkaç saniye içinde güncellenir. Biten ürüne "Tükendi" deyin.
-- Menü panoları: hazır şablonlardan (Bistro, Kara Tahta, Neon, Manşet, Fiyat
+- Panolar: hazır şablonlardan (Bistro, Kara Tahta, Neon, Manşet, Fiyat
   Tablosu, Vitrin, Öne Çıkan, Kampanya) birini ve renk paletini seçin.
-- Fotoğraf ve video: dosyaları yükleyin. Video için MP4 (H.264) önerilir.
-  Ses çalınmaz. Her dosyanın "Düzenle" düğmesi onu Tasarım stüdyosunda açar.
-- Tasarım stüdyosu: boş tuvalden ya da hazır şablondan (Kampanya, Günün
+- Medya: fotoğraf ve videoları yükleyin. Video için MP4 (H.264) önerilir.
+  Ses çalınmaz. Bir dosyayı seçince "Stüdyoda düzenle" onu Stüdyo'da açar.
+- Stüdyo: boş tuvalden ya da hazır şablondan (Kampanya, Günün
   menüsü, Happy hour, Yeni ürün, Fotoğraflı vitrin, Duyuru) yatay, dikey veya
   kare tasarım yapın. Yazı, şekil, etiket, fotoğraf, video ve logo ekleyin;
   sürükleyip boyutlandırın, döndürün, hizalayın, katmanları sıralayın.
   Fotoğrafı kırpın, renklerini ayarlayın; videonun başını ve sonunu kesin.
   Yazılara giriş hareketi verebilirsiniz. Geri al: Ctrl+Z.
-  Kaydedince sonuç Fotoğraf ve video sayfasına eklenir: durağan tasarım JPG,
-  hareketli tasarım ve video MP4 olur. Asıl dosya silinmez; tasarımı sonra
-  yeniden açıp düzenleyebilirsiniz.
+  Kaydedince sonuç Medya sayfasına eklenir: durağan tasarım JPG, hareketli
+  tasarım ve video MP4 olur. Asıl dosya silinmez; tasarımı sonra yeniden açıp
+  düzenleyebilirsiniz.
   MP4 kaydı yalnızca sunucu bilgisayarında, Chrome veya Edge ile
   localhost:8080/yonetim adresinden açılan panelde çalışır. Video kaydı
   videonun süresi kadar sürer; bu sırada sekmeyi açık tutun. TV'de oynamayan
   ama bilgisayarda oynayan bir video (ör. .webm) bu yolla MP4'e çevrilir.
-- Yayın akışı: TV'de sırayla dönecek panolar, fotoğraflar ve videolar; her
+- Akışlar: TV'de sırayla dönecek panolar, fotoğraflar ve videolar; her
   birinin süresi, geçiş efekti ve isterseniz gün/saat aralığı.
-- Ekranlar: her TV'de ne oynadığını görün; Sonraki, Şimdi göster, Karart,
-  Tanıt (hangi TV olduğunu gösterir) komutları.
-- Logo ve renkler: logonuzu yükleyin, beyaz/düz arka planını kaldırın,
+- Ekranlar: iki görünümü var. "Tek" seçili TV'yi ve akışının zaman çizelgesini
+  gösterir; buradan dondurun, ileri geri alın ya da çizelgede bir içeriğe
+  basıp ona geçin. "Hepsi" bütün TV'leri yan yana, altında da günün planını
+  (hangi saatte hangi akış) gösterir. "Şimdi göster" seçtiğiniz panoyu bir
+  süreliğine TV'ye çıkarır, "Karart" ekranı karartır, "Tanıt" ekranın adını
+  TV'de gösterir.
+- Marka: logonuzu yükleyin, beyaz/düz arka planını kaldırın,
   logonuzun renklerinden palet oluşturun.
 
 Program ilk açılışta örnek bir kafe-bar menüsüyle gelir. Kurulum sayfasındaki
-"Örnek içeriği temizle" ile hepsini tek seferde silebilirsiniz.
+"Örnek içeriği sil" ile hepsini tek seferde silebilirsiniz.
 
 
 5) YEDEK

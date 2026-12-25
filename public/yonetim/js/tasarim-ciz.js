@@ -33,11 +33,11 @@ export const GIRISLER = [
 
 // ---------------------------------------------------------------- Kaynaklar
 // Görseller bir kez yüklenir; video katmanının kaynağı dışarıdan verilir (stüdyonun <video> öğesi).
-const gorseller = new Map();   // mediaId -> { img, hazir, soz }
+const gorseller = new Map();   // dosya adı -> { img, hazir, soz } (aynı medyanın küçük kopyası ayrı durur)
 
 export function gorselAl(m) {
   if (!m) return null;
-  let g = gorseller.get(m.id);
+  let g = gorseller.get(m.file);
   if (!g) {
     const img = new Image();
     img.decoding = 'async';
@@ -47,7 +47,7 @@ export function gorselAl(m) {
       img.onerror = () => coz(g);
     });
     img.src = '/medya/' + encodeURIComponent(m.file);
-    gorseller.set(m.id, g);
+    gorseller.set(m.file, g);
   }
   return g;
 }

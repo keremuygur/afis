@@ -110,6 +110,8 @@
   }
 
   function mediaUrl(m) { return m ? '/medya/' + encodeURIComponent(m.file) : ''; }
+  // Panonun içindeki fotoğraf. Küçük önizlemede 12 megapiksellik dosya yerine küçük kopyası çözülür.
+  function photoUrl(m, ctx) { return m && ctx.small && m.kucuk ? '/medya/' + encodeURIComponent(m.kucuk) : mediaUrl(m); }
 
   function categoriesFor(board, catalog) {
     var cats = (catalog && catalog.categories) || [];
@@ -295,11 +297,13 @@
     var areaW = portrait ? 1080 - 120 : 1920 - 160, areaH = portrait ? 1920 - 380 : 1080 - 300;
     var g = gridShape(Math.max(items.length, 1), areaW, areaH, 0.82);
     var cw = Math.floor(areaW / g.cols), ch = Math.floor(areaH / g.rows);
+    // Kart küçükse TV de küçük kopyayı çözer: 10 kartlık vitrinde 120 yerine 7 megapiksel
+    var pctx = { small: ctx.small || cw * (root.devicePixelRatio || 1) <= 720 };
     var html = header(board, ctx, o) + '<div class="pn-fit pn-cards" style="--cw:' + cw + 'px">';
     for (i = 0; i < items.length; i++) {
       var it = items[i].it, m = find(ctx.media, it.imageId);
       html += '<article class="' + itemClass(it) + ' pn-card" data-st style="width:' + cw + 'px;height:' + ch + 'px"><div class="pn-card-in">' +
-        '<div class="pn-card-img">' + (m ? '<img src="' + mediaUrl(m) + '" alt="">' : '<span class="pn-card-mono">' + esc(String(it.name || '?').charAt(0)) + '</span>') + soldHtml(it) + '</div>' +
+        '<div class="pn-card-img' + (m ? ' is-foto' : '') + '">' + (m ? '<img src="' + photoUrl(m, pctx) + '" alt="">' : '<span class="pn-card-mono">' + esc(String(it.name || '?').charAt(0)) + '</span>') + soldHtml(it) + '</div>' +
         '<div class="pn-card-txt"><span class="pn-name">' + esc(it.name) + '</span>' +
         (o.showDesc !== false && it.desc ? '<span class="pn-desc">' + esc(it.desc) + '</span>' : '') +
         '<span class="pn-price">' + priceHtml(it, items[i].cat, ctx.settings) + '</span></div></div></article>';
@@ -322,7 +326,7 @@
       for (j = 0; j < cats[i].items.length; j++) if (cats[i].items[j] !== feat) items.push(cats[i].items[j]);
       if (items.length) rest.push({ id: cats[i].id, name: cats[i].name, note: cats[i].note, priceLabels: cats[i].priceLabels, items: items });
     }
-    var hero = '<div class="pn-hero' + (m ? '' : ' is-noimg') + '">' + (m ? '<img class="pn-hero-img" src="' + mediaUrl(m) + '" alt="">' : '') +
+    var hero = '<div class="pn-hero' + (m ? '' : ' is-noimg') + '">' + (m ? '<img class="pn-hero-img" src="' + photoUrl(m, ctx) + '" alt="">' : '') +
       (feat ? '<div class="pn-hero-txt"><span class="pn-hero-kick">' + esc(board.featuredLabel || 'Bugün öneriyoruz') + '</span><h2 class="pn-hero-name">' + esc(feat.name) + '</h2>' +
         (feat.desc ? '<p class="pn-hero-desc">' + esc(feat.desc) + '</p>' : '') +
         '<span class="pn-hero-price">' + priceHtml(feat, featCat, ctx.settings) + '</span>' + soldHtml(feat) + '</div>' : '') + '</div>';
@@ -334,7 +338,7 @@
   function tplKampanya(board, ctx, o) {
     var pr = board.promo || {};
     var m = find(ctx.media, pr.imageId);
-    return (m ? '<img class="pn-bgimg" src="' + mediaUrl(m) + '" alt="">' : '<div class="pn-bands" aria-hidden="true"><i></i><i></i><i></i></div>') +
+    return (m ? '<img class="pn-bgimg" src="' + photoUrl(m, ctx) + '" alt="">' : '<div class="pn-bands" aria-hidden="true"><i></i><i></i><i></i></div>') +
       '<div class="pn-promo">' +
       '<div class="pn-promo-top">' + logoHtml(ctx, o) + (pr.when ? '<span class="pn-when">' + esc(pr.when) + '</span>' : '') + '</div>' +
       '<div class="pn-promo-main"><h1 class="pn-title">' + esc(board.title || '') + '</h1>' +
@@ -358,7 +362,7 @@
       media = '<video class="pn-g-el' + (contain ? ' is-contain' : '') + '" src="' + mediaUrl(m) + (!ctx.player && !m.poster ? '#t=1' : '') +
         '" muted loop playsinline webkit-playsinline preload="' + pre + '"' + poster + '></video>';
     } else {
-      media = '<img class="pn-g-el' + (contain ? ' is-contain' : '') + (o.motion === 'kenburns' ? ' pn-g-kb' : '') + '" src="' + mediaUrl(m) + '" alt="">';
+      media = '<img class="pn-g-el' + (contain ? ' is-contain' : '') + (o.motion === 'kenburns' ? ' pn-g-kb' : '') + '" src="' + photoUrl(m, ctx) + '" alt="">';
     }
     var pos = board.textPos || 'alt';
     var has = pos !== 'yok' && (board.title || board.subtitle || board.price);
@@ -405,7 +409,7 @@
       delayed[di].style.webkitAnimationDelay = ms;
       delayed[di].style.animationDelay = ms;
     }
-    var result = fit(stage);
+    var result = fitCached(stage, orientation + tpl + body);
     if (tpl === 'tahta') {
       var t = stage.querySelector('.pn-title');
       if (t) t.insertAdjacentHTML('afterend', CHALK_LINE);
@@ -432,6 +436,21 @@
     return { k: k, overflow: overflows(body) };
   }
 
+  // Aynı pano her çizildiğinde ölçek yeniden aranmasın (her arama 9 kez yerleşim hesaplatır).
+  // Yazı tipleri veya logo henüz inmediyse ölçü geçicidir, saklanmaz.
+  var fits = {}, fitCount = 0;
+  function fitCached(stage, key) {
+    var hit = fits[key];
+    if (hit) { stage.style.setProperty('--k', hit.k.toFixed(3)); return hit; }
+    var r = fit(stage);
+    var logo = stage.querySelector('img.pn-logo');
+    if (document.fonts && document.fonts.status === 'loaded' && stage.isConnected && stage.clientWidth && (!logo || logo.complete)) {
+      if (++fitCount > 200) { fits = {}; fitCount = 1; }
+      fits[key] = r;
+    }
+    return r;
+  }
+
   // Bir kutunun içine, kutuya sığacak şekilde ölçeklenmiş pano yerleştirir (önizlemeler için).
   function mount(box, board, ctx) {
     var portrait = ctx.orientation === 'portrait';
@@ -452,8 +471,9 @@
     var bw = box.clientWidth, bh = box.clientHeight;
     holder.style.width = w + 'px';
     holder.style.height = h + 'px';
-    var r = render(holder, board, ctx);
     var scale = Math.min(bw / w, bh / h) || 0.1;
+    ctx.small = Math.max(bw, bh) * Math.min(root.devicePixelRatio || 1, 2) <= 1000;
+    var r = render(holder, board, ctx);
     holder.style.transform = 'scale(' + scale + ')';
     holder.style.left = ((bw - w * scale) / 2) + 'px';
     holder.style.top = ((bh - h * scale) / 2) + 'px';

@@ -7,31 +7,34 @@
 <title>Afiş</title>
 <meta name="application-name" content="Afiş">
 <meta name="apple-mobile-web-app-title" content="Afiş">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0e0e10">
+<script src="/yonetim/gorunum.js"></script>
 <link rel="icon" href="/yonetim/simge.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/ortak/pano.css">
 <link rel="stylesheet" href="/yonetim/panel.css">
 <style>
-  .karsilama { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
-  .karsilama .fis { width: 100%; max-width: 560px; padding: 28px 24px; }
-  .karsilama h1 { font-size: 24px; font-weight: 700; margin-bottom: 6px; }
-  .secim { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 22px; }
-  .secim a { display: flex; flex-direction: column; gap: 6px; padding: 18px; border-radius: var(--r); border: 1px solid #c3c8c2; background: #fff; color: inherit; text-decoration: none; min-height: 120px; transition: border-color 160ms ease, transform 140ms var(--cikis); }
+  .karsilama { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px 16px; }
+  .karsilama > div { width: 100%; max-width: 560px; }
+  .karsilama h1 { margin: 16px 0 4px; font-size: 1.375rem; }
+  .secim { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 24px; }
+  .secim a { display: block; padding: 18px; border-radius: 10px; background: var(--yuzen); text-decoration: none; transition: background-color 140ms ease, transform 140ms var(--cikis); }
   .secim a:active { transform: scale(0.98); }
-  .secim a:hover { border-color: var(--murekkep); }
-  .secim svg { width: 26px; height: 26px; color: var(--kirmizi); }
-  .secim b { font-size: 16px; }
-  .secim span { font-size: 13.5px; color: var(--soluk); }
+  .secim svg { display: block; width: 26px; height: 26px; margin-bottom: 12px; }
+  .secim b { display: block; margin-bottom: 4px; font-size: 1rem; font-weight: 600; }
+  .secim span { display: block; font-size: 0.875rem; color: var(--y2); }
+  @media (hover: hover) and (pointer: fine) { .secim a:hover { background: var(--z4); } :root[data-tema="acik"] .secim a:hover { background: var(--z2); } }
   @media (max-width: 480px) { .secim { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
 <main class="karsilama">
-  <div class="fis">
+  <div>
+    <img src="/yonetim/simge.svg" alt="" width="40" height="40">
     <h1>Afiş</h1>
     <p class="soluk">Bu cihaz ne olacak?</p>
     <div class="secim">
       <a href="/tv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="12.5" rx="1.5"/><path d="M8 20h8M12 16.5V20"/></svg><b>Ekran (TV)</b><span>Menü ve reklamları gösterir. TV'de bunu seçin.</span></a>
-      <a href="/yonetim"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18"/><path d="M6 5v3.5h4V5M14 5v3.5h4V5"/><rect x="5" y="8.5" width="6" height="11" rx="1"/><rect x="13" y="8.5" width="6" height="8" rx="1"/></svg><b>Yönetim</b><span>Menü, fiyat, ekran ve akış ayarları. Telefon veya bilgisayar.</span></a>
+      <a href="/yonetim"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><b>Yönetim</b><span>Menü, fiyat, ekran ve akış ayarları. Telefonda ya da bilgisayarda açın.</span></a>
     </div>
   </div>
 </main>

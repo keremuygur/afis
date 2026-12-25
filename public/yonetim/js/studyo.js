@@ -1,8 +1,8 @@
-// Tasarım stüdyosu: katmanlı fotoğraf, video ve tasarım düzenleyici.
+// Stüdyo: katmanlı fotoğraf, video ve tasarım düzenleyici.
 // Metin, şekil, görsel, logo ve video katmanları; taşıma, boyutlandırma, döndürme, hizalama çizgileri,
 // geri al/yinele, kırpma, renk ayarları, giriş hareketleri ve JPG/MP4 olarak kaydetme.
 // Çizim tasarim-ciz.js'te: ekranda görünen ile dosyaya yazılan aynı koddan çıkar.
-import { $, $$, esc, api, store, bildir, markOwnWrite } from './ortak.js';
+import { $, $$, esc, api, store, bildir, markOwnWrite, kucukHtml } from './ortak.js';
 import { dosyaYukle } from './medya.js';
 import { medyaSecici } from './panolar.js';
 import { YAZILAR, KALIN_AD, GIRISLER, kaynaklariHazirla, metinDuzeni, hareketliMi, tasarimCiz, yaziBul, kalinlik, gorselKirpma, fontMetni } from './tasarim-ciz.js';
@@ -155,8 +155,7 @@ export function kapat() {
 }
 
 function bulunamadi(main, metin) {
-  main.innerHTML = `<div class="bas"><a class="geri" href="${esc(donus)}">${svg('geri')}Geri</a></div>
-    <section class="fis bos-durum"><h2>${esc(metin)}</h2><p><a href="#/tasarim">Tasarım stüdyosuna dön</a></p></section>`;
+  main.innerHTML = `<div class="sayfa"><div class="bos-durum"><h2>${esc(metin)}</h2><p>Silinmiş ya da başka bir cihazda değiştirilmiş olabilir.</p><a class="btn btn-ana" href="${esc(donus)}">Geri dön</a></div></div>`;
 }
 
 const kopya = o => JSON.parse(JSON.stringify(o));
@@ -276,7 +275,7 @@ function kur(main) {
   basGuncelle();
   olc();
   istekCiz();
-  document.title = (d.ad || 'Tasarım') + ' · Tasarım stüdyosu';
+  document.title = (d.ad || 'Tasarım') + ' - Afiş';
 }
 
 function ayrilma(e) { if (kirli || kayitta) { taslakKaydet(); e.preventDefault(); e.returnValue = ''; } }
@@ -410,7 +409,7 @@ function ustCiz() {
   }
   if (onizT == null && !yaziyor) {
     if (kirpilan) {
-      h += `<div class="st-kirpma" style="${kutuStil(kirpilan)}"><span>Sürükleyerek kaydırın · tekerlekle yakınlaştırın · Enter ile bitirin</span></div>`;
+      h += `<div class="st-kirpma" style="${kutuStil(kirpilan)}"><span>Sürükleyerek kaydırın, tekerlekle yakınlaştırın, Enter ile bitirin</span></div>`;
     } else if (sec.length === 1) {
       const k = sec[0];
       const tut = k.kilit ? [] : k.tur === 'metin' ? ['nw', 'ne', 'se', 'sw', 'e', 'w'] : ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
@@ -1596,10 +1595,10 @@ function ekleCiz(box) {
     <section class="st-bolum">
       <h3>Logo</h3>
       ${logo ? `<button class="st-logo-ekle" data-act="logo-ekle"><img src="/medya/${encodeURIComponent(logo.file)}" alt=""><span>Logoyu ekle</span></button>`
-        : `<p class="soluk kucuk">Logo yüklenmemiş. <a href="#/marka">Logo ve renkler</a> sayfasından ekleyebilirsiniz.</p>`}
+        : `<p class="soluk kucuk">Logo yok. <a href="#/marka">Marka</a> sayfasından yükleyebilirsiniz.</p>`}
     </section>
     <section class="st-bolum">
-      <h3>Fotoğraf ve video</h3>
+      <h3>Fotoğraf ya da video</h3>
       <p class="soluk kucuk st-not">Fotoğrafı tuvale sürükleyip bırakabilir ya da yapıştırabilirsiniz (Ctrl+V).</p>
       <div data-medya-sec></div>
     </section>`;
@@ -1787,7 +1786,7 @@ function tuvalPaneli() {
       <div class="st-paletler">${P.palettes.map(p => `<button type="button" class="st-palet" data-palet="${esc(p.id)}" aria-pressed="${d.paletId === p.id}" title="${esc(p.name)}"><span>${[p.bg, p.sf, p.ink, p.ac, p.ac2].map(c => `<i style="background:${c}"></i>`).join('')}</span><small>${esc(p.name)}</small></button>`).join('')}</div>`)}
     ${d.video ? bolum('Süre', `<p class="kucuk">Video ${gosterim('sn', d.video.son - d.video.bas)} sürüyor. Alttaki şeritten kesebilirsiniz.</p>`)
       : bolum('Süre', `${sayiAlan('Süre', 'sure', d.sure, { d: true, min: 2, max: 60, adim: 0.5, ondalik: 1, birim: 'sn' })}
-        <p class="soluk kucuk st-not">${hareket ? 'Hareketli tasarım bu süre kadar video olarak kaydedilir.' : 'Katmanlara giriş hareketi verirseniz tasarım video olarak da kaydedilebilir. Durağan tasarım fotoğraf olarak kaydedilir; akıştaki süresini Yayın akışından ayarlarsınız.'}</p>`)}
+        <p class="soluk kucuk st-not">${hareket ? 'Hareketli tasarım bu süre kadar video olarak kaydedilir.' : 'Katmanlara giriş hareketi verirseniz tasarım video olarak da kaydedilebilir. Durağan tasarım fotoğraf olarak kaydedilir; ekranda kalma süresini Akışlar sayfasından ayarlarsınız.'}</p>`)}
     ${bolum('Kısayollar', `<dl class="st-kisayol">
       <dt>Çift tık</dt><dd>Metni düzenle, fotoğrafı kırp</dd>
       <dt>Shift</dt><dd>Oranı koru / 15° döndür / düz taşı</dd>
@@ -1844,7 +1843,7 @@ function katmanPaneli(k) {
   const konum = bolum('Konum ve boyut', `
     <div class="st-izgara">
       ${sayiAlan('X', 'x', k.x, { ipucu: 'Soldan uzaklık' })}${sayiAlan('Y', 'y', k.y, { ipucu: 'Üstten uzaklık' })}
-      ${sayiAlan('G', 'w', k.w, { min: 1, ipucu: 'Genişlik' })}${sayiAlan('Y', 'h', k.h, { min: 1, kapali: metinH, ipucu: metinH ? 'Yükseklik metne göre ayarlanır' : 'Yükseklik' })}
+      ${sayiAlan('En', 'w', k.w, { min: 1, ipucu: 'Genişlik' })}${sayiAlan('Boy', 'h', k.h, { min: 1, kapali: metinH, ipucu: metinH ? 'Yükseklik metne göre ayarlanır' : 'Yükseklik' })}
       ${sayiAlan('Açı', 'don', k.don || 0, { birim: '°', min: -180, max: 180 })}
     </div>
     ${kaydirac('Opaklık', 'opak', k.opak ?? 1, 0, 1, 0.01, 'yuzde')}
@@ -1925,7 +1924,7 @@ function gorselPaneli(k) {
   const hazir = RENK_HAZIR.find(([, , v]) => (r.p || 0) === v.p && (r.k || 0) === v.k && (r.d || 0) === v.d);
   const video = k.tur === 'video';
   return bolum(video ? 'Video' : 'Görsel', `
-    <div class="st-gorsel-bilgi">${m ? `${!video || m.poster ? `<img src="/medya/${encodeURIComponent(video ? m.poster : m.file)}" alt="">` : `<i class="st-gorsel-yok">${svg('video')}</i>`}<span><b>${esc(m.name)}</b><small class="mono">${m.w || '?'}×${m.h || '?'}${video && m.duration ? ' · ' + gosterim('sn', m.duration) : ''}</small></span>` : '<span class="soluk">Dosya bulunamadı</span>'}</div>
+    <div class="st-gorsel-bilgi">${m ? `${!video || m.poster ? kucukHtml(m) : `<i class="st-gorsel-yok">${svg('video')}</i>`}<span><b>${esc(m.name)}</b><small class="mono">${m.w || '?'}×${m.h || '?'}${video && m.duration ? ', ' + gosterim('sn', m.duration) : ''}</small></span>` : '<span class="soluk">Dosya bulunamadı</span>'}</div>
     ${video ? '' : `<button class="btn btn-kucuk st-genis" data-act="gorsel-degistir">${svg('gorsel')}Görseli değiştir</button><div data-degistir-kutu hidden></div>`}
     ${secimAlan('sigdir', k.sigdir || 'kapla', [['kapla', 'Kutuyu doldur'], ['sigdir', 'Tamamını göster']], { yeniden: true })}
     ${k.sigdir !== 'sigdir' ? `<div class="st-ikili st-ortala"><button class="btn btn-kucuk" data-act="kirp" aria-pressed="${kirpilan === k}">${svg('kirp')}${kirpilan === k ? 'Kırpmayı bitir' : 'Kırp ve kaydır'}</button><span class="soluk kucuk">Çift tıklayarak da kırpabilirsiniz</span></div>
@@ -2188,7 +2187,7 @@ function zamanCiz() {
           <button class="st-oynat" data-act="oynat" aria-label="Oynat">${svg('oynat')}</button>
           <span class="mono kucuk" data-zaman-yazi></span>
           <span class="bosluk"></span>
-          <span class="soluk kucuk st-masaustu">Sarı tutamaklarla videonun başını ve sonunu kesin</span>
+          <span class="soluk kucuk st-masaustu">Uçlardaki tutamaklarla videonun başını ve sonunu kesin</span>
         </div>
         <div class="dz-serit" data-serit>
           <canvas class="dz-kareler" data-kareler></canvas>
@@ -2242,7 +2241,7 @@ function seritYaz() {
     t.setAttribute('aria-valuemin', 0); t.setAttribute('aria-valuemax', D.toFixed(1));
     t.setAttribute('aria-valuenow', v.toFixed(1)); t.setAttribute('aria-valuetext', gosterim('sn', v));
   }
-  $('[data-zaman-yazi]', box).textContent = `${gosterim('sn', d.video.bas)} – ${gosterim('sn', d.video.son)} · ${gosterim('sn', d.video.son - d.video.bas)}`;
+  $('[data-zaman-yazi]', box).textContent = `${gosterim('sn', d.video.bas)} – ${gosterim('sn', d.video.son)} (${gosterim('sn', d.video.son - d.video.bas)})`;
   oynakYaz();
 }
 function oynakYaz() {
@@ -2559,7 +2558,7 @@ function kaydetAc() {
     <p class="st-cikti-not" data-cikti-not></p>
     ${(d.video || hareketli) && !destek ? `<p class="uyari kucuk">${svg('uyari')}<span>Video kaydı yalnızca sunucu bilgisayarında, Chrome veya Edge ile <b>localhost</b> adresinden açınca çalışır. Bu cihazdan fotoğraf olarak kaydedebilirsiniz.</span></p>` : ''}
     ${kaynakKul && kaynakKul.toplam ? `<label class="anahtar"><input type="checkbox" data-degistir checked><i></i>Kullanıldığı yerlerde yenisini koy</label><p class="soluk kucuk">Asıl dosya ${esc(kullanimMetni(kaynakKul))} içinde kullanılıyor. Asıl dosya silinmez.</p>` : ''}
-    ${eski ? `<p class="soluk kucuk">Bu tasarımın önceki dosyası yenisiyle değiştirilir${eskiKul && eskiKul.toplam ? ': ' + esc(kullanimMetni(eskiKul)) + ' kendiliğinden güncellenir' : ''}.</p>` : `<p class="soluk kucuk">Dosya <b>Fotoğraf ve video</b> sayfasına eklenir; oradan akışa koyabilirsiniz.</p>`}
+    ${eski ? `<p class="soluk kucuk">Bu tasarımın önceki dosyası yenisiyle değiştirilir${eskiKul && eskiKul.toplam ? ': ' + esc(kullanimMetni(eskiKul)) + ' kendiliğinden güncellenir' : ''}.</p>` : `<p class="soluk kucuk">Dosya Medya sayfasına eklenir, oradan akışa koyabilirsiniz.</p>`}
     <div class="dz-ilerleme" data-ilerleme hidden><span class="cubuk"><i data-cubuk></i></span><span class="mono kucuk" data-yuzde></span></div>
     <div class="st-pop-dugmeler">
       <button class="btn btn-sade" data-act="pop-kapat">Vazgeç</button>
@@ -2570,8 +2569,8 @@ function kaydetAc() {
   const notYaz = () => {
     const t = pop.dataset.tur;
     $('[data-cikti-not]', pop).innerHTML = t === 'foto' ? `<b>${d.w}×${d.h} JPG fotoğraf</b>`
-      : t === 'anim' ? `<b>${d.w}×${d.h} MP4 video · ${gosterim('sn', d.sure)}</b><br><span class="soluk kucuk">Hazırlanması birkaç saniye sürer.</span>`
-      : `<b>${d.w}×${d.h} MP4 video · ${gosterim('sn', d.video.son - d.video.bas)}</b><br><span class="soluk kucuk">Hazırlanması videonun süresi kadar sürer; sekmeyi açık tutun.</span>`;
+      : t === 'anim' ? `<b>${d.w}×${d.h} MP4 video, ${gosterim('sn', d.sure)}</b><br><span class="soluk kucuk">Hazırlanması birkaç saniye sürer.</span>`
+      : `<b>${d.w}×${d.h} MP4 video, ${gosterim('sn', d.video.son - d.video.bas)}</b><br><span class="soluk kucuk">Hazırlanması videonun süresi kadar sürer; sekmeyi açık tutun.</span>`;
   };
   notYaz();
   pop.onclick = e => {
@@ -2713,7 +2712,7 @@ async function videoDosyasi(ad, benim) {
       if (kayitta !== benim) return;
       const gecen = (performance.now() - basla) / 1000;
       const kalan = o > 0.05 ? Math.ceil(gecen * (1 - o) / o) : 0;
-      ilerle(o * 0.98, 'Dönüştürülüyor… ' + Math.round(o * 100) + '%' + (kalan > 2 ? ' · ' + kalan + ' sn' : ''));
+      ilerle(o * 0.98, 'Dönüştürülüyor… ' + Math.round(o * 100) + '%' + (kalan > 2 ? ', ' + kalan + ' sn kaldı' : ''));
       oynakYaz();
     }
   });

@@ -17,17 +17,28 @@
 <div id="sahne" class="sahne"></div>
 <div id="eslestir" class="eslestir" hidden>
   <div class="es-kutu">
-    <p class="es-ust">Bu TV'yi ekran olarak bağlayın</p>
+    <p class="es-ust">Bu TV'yi bağlayın</p>
     <div class="es-kod" id="es-kod" aria-live="polite">····</div>
-    <ol class="es-adim">
-      <li>Telefonda veya bilgisayarda yönetim panelini açın: <b id="es-adres"></b></li>
-      <li><b>Ekranlar</b> bölümünde <b>Ekran ekle</b>'ye basın ve bu kodu girin.</li>
-    </ol>
-    <p class="es-alt">Bağlandığında bu ekran kendiliğinden yayına başlar. TV'ye bir daha dokunmanız gerekmez.</p>
+    <p class="es-metin">Telefonda ya da bilgisayarda <b id="es-adres"></b> adresini açın.</p>
+    <p class="es-metin"><b>Ekranlar</b> sayfasında bu kodun yanındaki <b>Bağla</b>'ya basın. Yayın kendiliğinden başlar.</p>
   </div>
 </div>
 <div id="tani" class="tani" hidden><span id="tani-ad"></span><small id="tani-alt"></small></div>
 <div id="karart" class="karart" hidden></div>
+<div id="oynat" class="oynat" role="group" aria-label="Oynatma">
+  <input id="oyn-yer" class="oyn-yer" type="range" min="0" max="10" value="0" step="0.1" aria-label="İçerikteki yer">
+  <div class="oyn-dizi">
+    <button type="button" data-k="prev" aria-label="Önceki içerik" title="Önceki (←)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5v14L8.5 12zM5 5h2.5v14H5z"/></svg></button>
+    <button type="button" class="oyn-sn" data-k="seek" data-by="-10" aria-label="10 saniye geri" title="10 saniye geri">−10</button>
+    <button type="button" class="oyn-ana" id="oyn-dur" data-k="dur" aria-label="Dondur"><svg class="s-dur" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/></svg><svg class="s-oyna" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg></button>
+    <button type="button" class="oyn-sn" data-k="seek" data-by="10" aria-label="10 saniye ileri" title="10 saniye ileri">+10</button>
+    <button type="button" data-k="next" aria-label="Sonraki içerik" title="Sonraki (→)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14l10.5-7zM16.5 5H19v14h-2.5z"/></svg></button>
+    <span class="oyn-bilgi"><b id="oyn-ad"></b><span id="oyn-sira"></span></span>
+    <span class="oyn-sure" id="oyn-sure"></span>
+    <button type="button" id="oyn-tam" data-k="tam" aria-label="Tam ekran" title="Tam ekran (Enter)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v2.5H6.5V10H4zM14 4h6v6h-2.5V6.5H14zM4 14h2.5v3.5H10V20H4zM17.5 14H20v6h-6v-2.5h3.5z"/></svg></button>
+    <button type="button" id="oyn-ayar" data-k="ayar" aria-label="Ayarlar" title="Ayarlar" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 2h3.4l.5 2.6 1.7.7 2.2-1.5 2.4 2.4-1.5 2.2.7 1.7 2.6.5v3.4l-2.6.5-.7 1.7 1.5 2.2-2.4 2.4-2.2-1.5-1.7.7-.5 2.6h-3.4l-.5-2.6-1.7-.7-2.2 1.5-2.4-2.4 1.5-2.2-.7-1.7L2 13.7v-3.4l2.6-.5.7-1.7-1.5-2.2 2.4-2.4 2.2 1.5 1.7-.7zM12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z"/></svg></button>
+  </div>
+</div>
 <div id="ipucu" class="ipucu" hidden>Tam ekran için OK veya Enter tuşuna basın</div>
 <div id="cevrimdisi" class="cevrimdisi" hidden></div>
 <script src="/ortak/pano.js"></script>

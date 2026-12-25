@@ -1,5 +1,5 @@
 // Yönetim paneli: giriş, gezinme, canlı güncellemeler.
-import { $, $$, api, store, ikon, esc, bildir, recentOwnWrite, bekleyenKayitlar, hemenKaydet } from './ortak.js';
+import { $, api, store, ikon, esc, bildir, recentOwnWrite, bekleyenKayitlar, hemenKaydet, soruAcik } from './ortak.js';
 import * as ekranlar from './ekranlar.js';
 import * as yayin from './yayin.js';
 import * as panolar from './panolar.js';
@@ -8,19 +8,22 @@ import * as medya from './medya.js';
 import * as tasarim from './tasarim.js';
 import * as marka from './marka.js';
 import * as ayarlar from './ayarlar.js';
+import * as yansit from './yansit.js';
 
+// Telefonda ilk dördü alttaki çubukta, kalanlar "Diğer"de
 const BOLUMLER = [
-  { id: 'ekranlar', ad: 'Ekranlar', ikon: 'ekran', mod: ekranlar, sayi: () => store.db.screens.length },
-  { id: 'yayin', ad: 'Yayın akışı', ikon: 'ray', mod: yayin, sayi: () => store.db.playlists.length },
-  { id: 'panolar', ad: 'Menü panoları', kisa: 'Panolar', ikon: 'pano', mod: panolar, sayi: () => store.db.boards.length },
-  { id: 'menu', ad: 'Menü ve fiyatlar', kisa: 'Menü', ikon: 'menu', mod: menu, sayi: () => store.db.catalog.categories.reduce((n, c) => n + c.items.length, 0) },
-  { id: 'medya', ad: 'Fotoğraf ve video', kisa: 'Medya', ikon: 'medya', mod: medya, sayi: () => store.db.media.length },
-  { id: 'tasarim', ad: 'Tasarım stüdyosu', kisa: 'Tasarım', ikon: 'kalem', mod: tasarim, sayi: () => (store.db.designs || []).length },
-  { id: 'marka', ad: 'Logo ve renkler', kisa: 'Marka', ikon: 'marka', mod: marka },
+  { id: 'ekranlar', ad: 'Ekranlar', ikon: 'ekran', mod: ekranlar },
+  { id: 'yayin', ad: 'Akışlar', ikon: 'akis', mod: yayin },
+  { id: 'panolar', ad: 'Panolar', ikon: 'pano', mod: panolar },
+  { id: 'menu', ad: 'Menü', ikon: 'menu', mod: menu },
+  { id: 'medya', ad: 'Medya', ikon: 'medya', mod: medya },
+  { id: 'tasarim', ad: 'Stüdyo', ikon: 'kalem', mod: tasarim },
+  { id: 'marka', ad: 'Marka', ikon: 'marka', mod: marka },
   { id: 'ayarlar', ad: 'Kurulum', ikon: 'ayar', mod: ayarlar }
 ];
 
 const main = $('#icerik');
+const OLAYLAR = ['onclick', 'oninput', 'onchange', 'onkeydown', 'onsubmit'];
 let aktif = null;     // { bolum, args }
 let bekleyenYenileme = false;
 
@@ -31,30 +34,27 @@ function rota() {
 }
 
 function navCiz() {
-  const r = rota();
-  $('#yan-liste').innerHTML = BOLUMLER.map(b => {
-    const n = b.sayi ? b.sayi() : null;
-    return `<li><a href="#/${b.id}" ${b === r.bolum ? 'aria-current="page"' : ''}>${ikon(b.ikon)}<span class="tam">${esc(b.ad)}</span>${n != null ? `<span class="yan-sayi">${n}</span>` : ''}</a></li>`;
-  }).join('');
-  // Dar ekranda kısa adlar
-  if (matchMedia('(max-width: 860px)').matches) {
-    $$('#yan-liste a').forEach((a, i) => { const b = BOLUMLER[i]; a.querySelector('.tam').textContent = b.kisa || b.ad; });
-  }
-  $('#yan-ad').textContent = store.db.settings.businessName || 'Afiş';
-  const adr = store.db.addresses && store.db.addresses[0];
-  const port = store.db.port;
-  $('#yan-alt').innerHTML = adr ? `TV adresi<b>${esc(adr)}${port == 80 ? '' : ':' + port}/tv</b>` : '';
+  const r = rota(), sira = BOLUMLER.indexOf(r.bolum);
+  const oge = b => `<a href="#/${b.id}" ${b === r.bolum ? 'aria-current="page"' : ''}>${ikon(b.ikon)}<span>${esc(b.ad)}</span></a>`;
+  $('#yan-liste').innerHTML = BOLUMLER.map((b, i) => `<li ${i > 3 ? 'class="genis-ekran"' : ''}>${oge(b)}</li>`).join('') +
+    `<li class="dar-ekran"><button type="button" id="diger-ac" aria-haspopup="dialog" ${sira > 3 ? 'aria-current="page"' : ''}>${ikon('diger')}<span>Diğer</span></button></li>`;
+  $('#diger').innerHTML = BOLUMLER.slice(4).map(oge).join('');
 }
+$('#yan-liste').addEventListener('click', e => { if (e.target.closest('#diger-ac')) $('#diger').showModal(); });
+$('#diger').addEventListener('click', () => $('#diger').close()); // bölüm bağlantısı ya da perde
 
 async function goster() {
   if (bekleyenKayitlar()) await hemenKaydet();
   const r = rota();
+  // Aynı bölümde yalnızca seçim değiştiyse sayfa kendini günceller, baştan çizilmez
+  if (aktif && aktif.bolum === r.bolum && r.bolum.mod.gez && r.bolum.mod.gez(r.args)) { aktif = r; return; }
   if (aktif && aktif.bolum.mod.kapat) aktif.bolum.mod.kapat();
   aktif = r;
   navCiz();
+  for (const n of OLAYLAR) main[n] = null; // önceki bölümün dinleyicileri kalmasın
   main.innerHTML = '';
   r.bolum.mod.ciz(main, r.args);
-  document.title = r.bolum.ad + ' · Afiş';
+  document.title = r.bolum.ad + ' - Afiş';
   main.focus({ preventScroll: true });
   window.scrollTo(0, 0);
 }
@@ -65,8 +65,10 @@ function duzenleniyor() {
 }
 
 async function veriDegisti() {
-  try { await store.load(); } catch { return; }
-  navCiz();
+  if (soruAcik()) { yenile(500); return; } // ikinci basış beklenirken düğmeyi yerinden etme
+  let geldi;
+  try { geldi = await store.load({ yumusak: true }); } catch { return; }
+  if (!geldi) { yenile(400); return; } // kayıt sürüyor; bitince yeniden bak
   if (!aktif) return;
   // Kendi yaptığımız değişiklikte veya biri yazarken görünümü baştan çizmeyelim
   if (recentOwnWrite() || duzenleniyor()) {
@@ -84,14 +86,17 @@ main.addEventListener('focusout', () => {
   }, 50);
 });
 
+let yenileT = null;
+function yenile(ms) { clearTimeout(yenileT); yenileT = setTimeout(veriDegisti, ms); }
+
 function canli() {
   let es;
-  let yenileT = null;
   const bagla = () => {
     es = new EventSource('/api/akis');
-    es.addEventListener('sync', () => { clearTimeout(yenileT); yenileT = setTimeout(veriDegisti, 250); });
+    es.addEventListener('sync', () => yenile(250));
+    es.addEventListener('yansit', e => { try { yansit.ileti(JSON.parse(e.data)); } catch { /* bozuk ileti */ } });
     es.addEventListener('devices', e => {
-      try { store.devices = JSON.parse(e.data); } catch { return; }
+      try { store.cihazlar(JSON.parse(e.data)); } catch { return; }
       for (const f of store.deviceListeners) f();
     });
     es.onerror = () => { /* tarayıcı kendisi yeniden bağlanır */ };
@@ -99,18 +104,26 @@ function canli() {
   bagla();
 }
 
+// Yansıtma sürerken hangi bölümde olunursa olunsun kapatılabilsin
+const yanDur = $('#yan-dur');
+yanDur.innerHTML = ikon('yansit') + '<span>Durdur</span>';
+yanDur.title = 'Yansıtmayı durdur';
+yanDur.setAttribute('aria-label', yanDur.title);
+yanDur.onclick = () => yansit.durdur();
+yansit.dinleyen.add(() => { yanDur.hidden = !yansit.acik(); });
+
 async function baslat() {
   let info;
   try { info = await api.get('/api/info'); }
-  catch { document.body.innerHTML = '<p style="padding:24px">Sunucuya ulaşılamadı. Sunucu bilgisayarı açık mı?</p>'; return; }
+  catch { document.body.innerHTML = '<div class="giris"><div class="giris-form"><h1>Sunucuya ulaşılamıyor</h1><p class="soluk">Afiş\'in çalıştığı bilgisayar kapalı ya da başka bir ağda.</p><a class="btn btn-ana" href="">Yeniden dene</a></div></div>'; return; }
   if (info.hasPin && !info.authed) return girisGoster();
   try { await store.load(); }
   catch (e) { bildir(e.message, true); return; }
   $('#uygulama').hidden = false;
   window.addEventListener('hashchange', goster);
-  window.addEventListener('resize', () => navCiz());
   goster();
   canli();
+  setTimeout(() => medya.kucukleriTamamla(), 3000);
 }
 
 function girisGoster() {
