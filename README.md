@@ -201,8 +201,3 @@ o anahtarı saklayın.
 **Kurulum › Yedeği indir** menüyü, panoları, akışları ve ekranları tek dosyaya
 indirir. Fotoğraf ve videolar program klasöründeki `veri/medya` içinde durur;
 `veri` klasörünü arada bir USB belleğe kopyalamanız yeterli.
-
-## Lisans
-
-Kod [MIT lisansı](LICENSE) ile dağıtılır. Birlikte gelen yazı tipleri SIL Open
-Font License 1.1 ile dağıtılır; ayrıntılar [UCUNCU-TARAF.txt](UCUNCU-TARAF.txt).
