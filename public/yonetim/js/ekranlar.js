@@ -21,6 +21,8 @@ let saatT = null;
 let sonDakika = -1;
 
 const ekran = () => store.screen(secili);
+// Telefon tarayıcıları ekran paylaşamaz: düğme yalnızca bilgisayarda görünür (IP adresinden açılmışsa doğru adresi gösterir)
+const yansitVar = () => yansit.destekli() || matchMedia('(pointer: fine)').matches;
 const dikeyMi = s => s.orientation === 'portrait';
 
 export function ciz(main, args = []) {
@@ -106,7 +108,7 @@ function tamCiz() {
     <div class="uc genis">
       <section class="tam">
         <header class="ust"><h1>Ekranlar</h1>${secici()}<span class="bosluk"></span>
-          ${n ? `<button class="btn" data-panel="yansit" aria-expanded="false">Yansıt</button>` : ''}
+          ${n && yansitVar() ? `<button class="btn" data-panel="yansit" aria-expanded="false">Yansıt</button>` : ''}
           <button class="btn btn-ana" data-act="ekle">${ikon('arti')}Ekran ekle</button></header>
         <div class="bekleyen" data-bekleyen hidden></div>
         <div class="duvar">${store.db.screens.map(tvHtml).join('')}</div>
@@ -164,7 +166,7 @@ function sahneHtml(s) {
       <div class="ust-eylem">
         <button class="btn btn-sade" data-cmd="identify" title="Adını TV'de 8 saniye gösterir">Tanıt</button>
         <button class="btn" data-cmd="blackout" aria-pressed="false" data-karart>Karart</button>
-        <button class="btn" data-panel="yansit" aria-expanded="${panel === 'yansit'}">Yansıt</button>
+        ${yansitVar() ? `<button class="btn" data-panel="yansit" aria-expanded="${panel === 'yansit'}">Yansıt</button>` : ''}
         <button class="btn" data-panel="ayar" aria-expanded="${panel === 'ayar'}">Ayarlar</button>
         <button class="btn btn-ana" data-panel="simdi" aria-expanded="${panel === 'simdi'}">Şimdi göster</button>
       </div>

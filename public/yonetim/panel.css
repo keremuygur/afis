@@ -756,7 +756,7 @@ button, .btn, .oge, .kart, .yan-liste a, .parca, .anahtar { -webkit-user-select:
   .sahne-kap { padding: 0 16px; }
   .uc .ust > .geri { display: inline-flex; margin-left: -12px; }
   .uc .ust > .geri + h2, .uc .ust > .geri + input { flex: 0 1 auto; max-width: calc(100% - 56px); }
-  .ust-eylem { order: 9; width: 100%; }
+  .ust-eylem { order: 9; width: 100%; flex-wrap: wrap; }
   .ust-eylem .btn { flex: 1 1 auto; padding: 0 10px; }
   .sahne { display: block; min-height: 0; container-type: inline-size; }
   .ekran-kare { width: 100cqw; }
