@@ -9,6 +9,7 @@ let sekme = 'board';
 let oynuyor = false;
 let izlenen = null; // geliş biçimi denenen içerik: { id, tr }
 let izleT = null;
+let yukleT = null; // önizlemenin açılmasını bekleyen sayaç
 let yon = 'landscape';
 let acik = false;       // telefonda: liste mi, akış mı görünüyor
 
@@ -30,7 +31,11 @@ export function gez(args) {
   if (dar()) scrollTo(0, 0);
   return true;
 }
-export function guncelle(yumusak) { if (yumusak) adlariGuncelle(); else koruyarak(kok, tamCiz); }
+export function guncelle(yumusak) {
+  const f = kok && $('iframe', kok);
+  try { f?.contentWindow.afisYenile?.(); } catch { /* sayfa açılamamış */ }
+  if (yumusak) adlariGuncelle(); else koruyarak(kok, tamCiz);
+}
 
 function yerlestir(args) {
   acik = !!(args[0] && store.playlist(args[0]));
@@ -140,6 +145,26 @@ function ozetYaz() {
   listeyiYenile();
 }
 
+const baglanti = ne => window.dispatchEvent(new CustomEvent('afis-baglanti', { detail: ne }));
+
+// Önizleme ilk görüntüyü verince hazir() çağrılır. Açılamazsa boş ekran yerine nedeni yazılır.
+function acilmayiBekle(yer, hazir) {
+  const f = $('iframe', yer), basla = Date.now();
+  baglanti('birak');
+  const bitir = () => { clearInterval(yukleT); yukleT = null; baglanti('al'); };
+  yukleT = setInterval(() => {
+    if (!f.isConnected) { bitir(); return; }
+    let var_ = false, ulasilmadi = false;
+    try { var_ = !!f.contentDocument.querySelector('.katman'); } catch { ulasilmadi = true; }
+    if (var_) { bitir(); hazir(); return; }
+    if (!ulasilmadi && Date.now() - basla < 6000) return;
+    bitir();
+    yer.innerHTML = `<div class="kare-hata" role="alert"><p>${ulasilmadi
+      ? 'Sunucuya ulaşılamıyor. Afiş\'in çalıştığı bilgisayarda sunucuyu başlatın.'
+      : 'Önizleme açılamadı. Bu tarayıcıda açık TV sekmeleri varsa birkaçını kapatın.'}</p><button type="button" class="btn" data-act="onizle-yeniden">Yeniden dene</button></div>`;
+  }, 100);
+}
+
 // Seçili içerik durağan; oynatınca TV sayfasının kendisi
 function ekranCiz() {
   const box = $('[data-ekran]', kok), p = akis();
@@ -151,6 +176,7 @@ function ekranCiz() {
   dugme.disabled = !(p.items || []).length;
   yazi.textContent = oynuyor ? 'TV\'deki gibi oynuyor' : 'Akışı önizle';
   clearTimeout(izleT);
+  if (yukleT) { clearInterval(yukleT); yukleT = null; baglanti('al'); }
   const mini = $('[data-gecis-kare]', kok);
   if (mini) { mini.hidden = true; mini.innerHTML = ''; }
   if (oynuyor || izlenen) {
@@ -159,7 +185,8 @@ function ekranCiz() {
     const yer = izlenen && mini && getComputedStyle(mini.closest('.denetim')).position === 'fixed' ? mini : box;
     yer.innerHTML = `<iframe title="${izlenen ? 'Geçiş önizlemesi' : 'Akış önizlemesi'}" src="/tv?onizleme=${encodeURIComponent(p.id)}&yon=${yon === 'portrait' ? 'dikey' : 'yatay'}${gecis}&t=${Date.now()}"></iframe>`;
     // Geçiş bitince TV sayfası kapanır, yerine aynı içeriğin durağan hali gelir
-    if (izlenen) izleT = setTimeout(() => { izlenen = null; ekranCiz(); }, 7000);
+    // Süre, tıklamayla değil ilk görüntüyle başlar
+    acilmayiBekle(yer, () => { if (izlenen) izleT = setTimeout(() => { izlenen = null; ekranCiz(); }, 7000); });
     if (yer === box) return;
     mini.className = 'gecis-kare' + (yon === 'portrait' ? ' dikey' : '');
     mini.hidden = false;
@@ -349,6 +376,7 @@ async function tikla(e) {
   if (act === 'panel-kapat') { panelKapat(); return; }
   if (act === 'oynat') { oynuyor = !oynuyor; izlenen = null; ekranCiz(); return; }
   if (act === 'gecis-izle') { gecisIzle(); return; }
+  if (act === 'onizle-yeniden') { ekranCiz(); return; }
   if (b.closest('[data-yon]')) {
     yon = b.dataset.v;
     $$('[data-yon] button', kok).forEach(x => x.setAttribute('aria-pressed', x === b));

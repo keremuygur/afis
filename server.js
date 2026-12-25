@@ -437,6 +437,7 @@ async function api(req, res, url) {
   if (head === 'akis' && method === 'GET') {
     sseOpen(req, res);
     adminStreams.add(res);
+    sseSend(res, 'hello', { version });
     sseSend(res, 'devices', deviceSummary());
     req.on('close', () => adminStreams.delete(res));
     return;

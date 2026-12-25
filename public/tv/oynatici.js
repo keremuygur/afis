@@ -892,6 +892,8 @@
   var es = null;
   var syncTimer = null;
   function connect() {
+    // Önizleme canlı bağlantı açmaz: tarayıcı bir adrese en çok 6 bağlantı verir. Değişikliği panel haber eder.
+    if (PREVIEW) { window.afisYenile = loadBundle; return; }
     if (!window.EventSource) {
       setInterval(loadBundle, 15000);
       return;

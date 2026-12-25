@@ -94,6 +94,8 @@ function canli() {
   const bagla = () => {
     es = new EventSource('/api/akis');
     es.addEventListener('sync', () => yenile(250));
+    // Bağlantı yokken bir şey değiştiyse al; değişmediyse sayfayı (ve oynayan önizlemeyi) bozma
+    es.addEventListener('hello', e => { if (JSON.parse(e.data).version !== store.db.version) yenile(250); });
     es.addEventListener('yansit', e => { try { yansit.ileti(JSON.parse(e.data)); } catch { /* bozuk ileti */ } });
     es.addEventListener('devices', e => {
       try { store.cihazlar(JSON.parse(e.data)); } catch { return; }
@@ -102,6 +104,11 @@ function canli() {
     es.onerror = () => { /* tarayıcı kendisi yeniden bağlanır */ };
   };
   bagla();
+  // Önizleme yüklenirken bağlantımızı ona bırakırız (açık TV sekmeleri kalanını tutuyor olabilir)
+  window.addEventListener('afis-baglanti', e => {
+    if (e.detail === 'birak') { if (!yansit.acik()) es.close(); }
+    else if (es.readyState === 2) bagla();
+  });
 }
 
 // Yansıtma sürerken hangi bölümde olunursa olunsun kapatılabilsin
