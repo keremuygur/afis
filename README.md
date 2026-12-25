@@ -37,8 +37,8 @@ Sunucu bilgisayarda yalnızca [Node.js](https://nodejs.org) (sürüm 18 ya da
    sistemlerde `node server.js`. Açılan pencere iki adres yazar:
 
    ```
-   TV'ler için:   http://192.168.1.20:8080/tv
-   Yönetim:       http://192.168.1.20:8080/yonetim
+   TV'ler için:   http://<bilgisayarın IP'si>:8080/tv
+   Yönetim:       http://<bilgisayarın IP'si>:8080/yonetim
    ```
 
 Yönetim paneli bu bilgisayarda `http://localhost:8080/yonetim` adresinden
@@ -106,8 +106,8 @@ dağıtabilirsiniz.
 
 ### 5. TV'leri bağlayın
 
-1. TV'nin internet tarayıcısında TV adresini açın, örneğin
-   `192.168.1.20:8080/tv`. Ekranda dört haneli bir kod çıkar.
+1. TV'nin internet tarayıcısında `<bilgisayarın IP'si>:8080/tv` adresini
+   açın. Ekranda dört haneli bir kod çıkar.
 2. Yönetim panelinde **Ekranlar** sayfası bekleyen TV'yi kendiliğinden gösterir.
    **Bağla**'ya basın, ekrana bir ad verin (Kasa üstü, Bar arkası...) ve yatay
    ya da dikey seçin.
@@ -158,7 +158,7 @@ Görüntü yerel ağda doğrudan TV'ye gider. Telefonun ekranı yansıtılamaz.
 ### 8. Telefondan yönetin
 
 Yönetim paneli telefona da uyar. Aynı ağdaki bir telefonda
-`192.168.1.20:8080/yonetim` adresini açmanız yeterli. Panel koyu ya da aydınlık
+`<bilgisayarın IP'si>:8080/yonetim` adresini açmanız yeterli. Panel koyu ya da aydınlık
 görünebilir; **Kurulum › Görünüm**'den seçilir ve yalnızca o cihazda
 değişir.
 
@@ -176,7 +176,7 @@ koyun. TV'ler PIN istemez.
 Android TV'lerde ve Android kutularda tarayıcı yerine **Afiş Ekran**
 uygulamasını kullanabilirsiniz.
 
-- **Kurulum:** TV'nin tarayıcısında `192.168.1.20:8080/indir/afis-ekran.apk`
+- **Kurulum:** TV'nin tarayıcısında `<bilgisayarın IP'si>:8080/indir/afis-ekran.apk`
   adresini açın ya da `public/indir/afis-ekran.apk` dosyasını USB bellekle
   taşıyın. TV "bilinmeyen kaynak" izni isterse verin.
 - **Bağlantı:** İlk açılışta bilgisayarın IP'sini ve portunu bir kez yazın.

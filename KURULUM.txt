@@ -29,11 +29,11 @@ e. Bilgisayarın ağ adresi değişmesin: modem arayüzünden bu bilgisayara sab
 
 2) ÇALIŞTIRMA
 -------------
-"Baslat.bat" dosyasına çift tıklayın. Siyah bir pencere açılır ve TV adresini
-yazar, örneğin:
+"Baslat.bat" dosyasına çift tıklayın. Siyah bir pencere açılır ve iki adres
+yazar:
 
-    TV'ler için:   http://192.168.1.20:8080/tv
-    Yönetim:       http://192.168.1.20:8080/yonetim
+    TV'ler için:   http://<bilgisayarın IP'si>:8080/tv
+    Yönetim:       http://<bilgisayarın IP'si>:8080/yonetim
 
 Siyah pencereyi kapatmayın (simge durumuna küçültebilirsiniz).
 Yönetim paneli tarayıcıda kendiliğinden açılır. Aynı ağdaki telefonunuzdan da
@@ -43,7 +43,7 @@ yönetim adresini açıp kullanabilirsiniz.
 3) TV'LERİ BAĞLAMA
 ------------------
 a. TV'de (veya TV'ye bağlı Android kutusunda, Fire Stick'te, mini PC'de)
-   tarayıcıyı açın ve TV adresini yazın:  192.168.1.20:8080/tv
+   tarayıcıyı açın ve TV adresini yazın:  <bilgisayarın IP'si>:8080/tv
 b. TV ekranında 4 haneli bir kod çıkar.
 c. Yönetim panelinde Ekranlar sayfasını açın. Bekleyen TV'nin kodu orada
    görünür; yanındaki "Bağla" düğmesine basın. Ekrana bir ad verin (Kasa üstü,
@@ -55,14 +55,14 @@ d. TV'de tam ekrana geçin. Bundan sonra TV'ye dokunmanız gerekmez.
 - Adresi TV tarayıcısında yer imlerine ekleyin; TV açılınca oradan açın.
 - Android TV ve Android kutularda tarayıcı yerine "Afiş Ekran" uygulamasını
   kullanın (aşağıda).
-- Mini PC'de:  chrome --kiosk http://192.168.1.20:8080/tv
+- Mini PC'de:  chrome --kiosk http://<bilgisayarın IP'si>:8080/tv
 - TV'nin enerji tasarrufu, ekran koruyucusu ve otomatik kapanmasını kapatın.
 - Dikey asılan TV'de görüntü yan duruyorsa: Ekranlar'da ekranı seçin,
   Ayarlar > Görüntüyü döndür.
 
 
 ANDROID TV UYGULAMASI (Afiş Ekran)
-- Kurulum: TV'nin tarayıcısında  192.168.1.20:8080/indir/afis-ekran.apk
+- Kurulum: TV'nin tarayıcısında  <bilgisayarın IP'si>:8080/indir/afis-ekran.apk
   adresini açın ya da bu dosyayı (public/indir/afis-ekran.apk) USB belleğe
   kopyalayıp TV'de dosya yöneticisiyle açın. TV "bilinmeyen kaynak" izni
   isterse verin.
