@@ -7,37 +7,45 @@ kendi ağında (Wi-Fi veya kablo) çalışır. Fotoğraf, video ve menüler yaln
 bu bilgisayarda saklanır.
 
 
-1) BİR KEZ YAPILACAKLAR (sunucu bilgisayar, Windows)
-----------------------------------------------------
-a. Node.js kurun (ücretsiz). Kurulum dosyasını (Node.js LTS, Windows .msi)
-   başka bir bilgisayardan USB ile getirip çift tıklayın, "İleri" diyerek kurun.
-   İsterseniz kurmak yerine node.exe dosyasını bu klasörde "node" adlı bir
-   klasöre de koyabilirsiniz (node\node.exe).
+1) KURULUM (sunucu bilgisayar)
+------------------------------
+Windows: "Afis-Kur.bat" dosyasına çift tıklayın. Windows "Kişisel
+   bilgisayarınızı korudu" derse "Ek bilgi > Yine de çalıştır" deyin.
+   Güvenlik duvarı izni sorulunca "Evet" deyin; TV'lerin bağlanabilmesi
+   içindir. Masaüstüne "Afiş" simgesi gelir ve program açılır.
 
-b. Bu klasörü kalıcı bir yere koyun, örneğin C:\MenuEkran
+Mac: Terminal'i açın, bu satırı yapıştırıp Enter'a basın:
+   curl -fsSL https://github.com/keremuygur/afis/releases/latest/download/Afis-Kur.command | bash
 
-c. "Guvenlik-Duvari-Izni.bat" dosyasına çift tıklayın ve izin isteğine
-   "Evet" deyin. Bu, TV'lerin bu bilgisayara bağlanabilmesi içindir.
+Kurulum sırasında bir kez internet gerekir. Program Windows'ta
+%LOCALAPPDATA%\Afis, Mac'te ~/Library/Application Support/Afis klasörüne
+kurulur; menünüz ve dosyalarınız bu klasördeki "veri" klasöründe durur.
+Güncellemek için kurulumu yeniden çalıştırın; veriniz korunur.
 
-d. İsterseniz "Otomatik-Baslat.bat" dosyasına çift tıklayın: bilgisayar her
-   açıldığında program kendiliğinden başlar.
+İnternetsiz kurulum (Windows): Afiş klasörünü USB ile getirin, içine "node"
+adlı bir klasör açıp node.exe dosyasını koyun (node\node.exe) ve klasördeki
+Afis-Kur.bat dosyasına çift tıklayın.
 
-e. Bilgisayarın ağ adresi değişmesin: modem arayüzünden bu bilgisayara sabit IP
-   verin (genelde "DHCP rezervasyonu" ya da "Statik IP" diye geçer). Ayrıca
-   Windows'ta uyku modunu kapatın (Ayarlar > Sistem > Güç > Uyku: Hiçbir zaman).
+Kurduktan sonra:
+- Bilgisayar açılınca program kendiliğinden başlasın isterseniz (Windows),
+  kurulum klasöründeki "Otomatik-Baslat.bat" dosyasına çift tıklayın.
+- Bilgisayarın ağ adresi değişmesin: modem arayüzünden bu bilgisayara sabit IP
+  verin (genelde "DHCP rezervasyonu" ya da "Statik IP" diye geçer). Uyku
+  modunu da kapatın (Windows: Ayarlar > Sistem > Güç > Uyku: Hiçbir zaman).
 
 
 2) ÇALIŞTIRMA
 -------------
-"Baslat.bat" dosyasına çift tıklayın. Siyah bir pencere açılır ve iki adres
-yazar:
+Masaüstündeki "Afiş" simgesine çift tıklayın. Sunucu başlar ve yönetim paneli
+tarayıcıda açılır. Windows'ta görev çubuğunda küçültülmüş siyah bir pencere
+durur; kapatırsanız sunucu durur. Mac'te Dock'taki Afiş'ten çıkınca durur.
+
+Adresler:
 
     TV'ler için:   http://<bilgisayarın IP'si>:8080/tv
     Yönetim:       http://<bilgisayarın IP'si>:8080/yonetim
 
-Siyah pencereyi kapatmayın (simge durumuna küçültebilirsiniz).
-Yönetim paneli tarayıcıda kendiliğinden açılır. Aynı ağdaki telefonunuzdan da
-yönetim adresini açıp kullanabilirsiniz.
+Aynı ağdaki telefonunuzdan da yönetim adresini açıp kullanabilirsiniz.
 
 
 3) TV'LERİ BAĞLAMA

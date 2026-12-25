@@ -24,22 +24,49 @@ durur, hiçbir dış hizmete gönderilmez.
 
 ## Kurulum
 
-Sunucu bilgisayarda yalnızca [Node.js](https://nodejs.org) (sürüm 18 ya da
-üstü) gerekir. Başka paket kurulmaz.
+### Windows (10 ve 11)
 
-1. Bu depoyu indirin (yeşil **Code** düğmesi › **Download ZIP**) ve kalıcı bir
-   klasöre açın, örneğin `C:\MenuEkran`.
-2. Windows'ta bir kez `Guvenlik-Duvari-Izni.bat` dosyasını çalıştırın; TV'lerin
-   bilgisayara bağlanabilmesi için gerekir. Bilgisayar her açıldığında
-   kendiliğinden başlasın isterseniz `Otomatik-Baslat.bat` dosyasını da
-   çalıştırın.
-3. `Baslat.bat` dosyasını çalıştırın; macOS'ta `baslat.command`, diğer
-   sistemlerde `node server.js`. Açılan pencere iki adres yazar:
+1. **[Afis-Kur.bat dosyasını indirin](https://github.com/keremuygur/afis/releases/latest/download/Afis-Kur.bat)**
+   ve çift tıklayın.
+2. Windows "Kişisel bilgisayarınızı korudu" derse **Ek bilgi › Yine de çalıştır**
+   deyin; dosya ücretli bir imza taşımadığı için sorar.
+3. Güvenlik duvarı izni sorulunca **Evet** deyin; TV'lerin bağlanabilmesi için
+   gerekir.
 
-   ```
-   TV'ler için:   http://<bilgisayarın IP'si>:8080/tv
-   Yönetim:       http://<bilgisayarın IP'si>:8080/yonetim
-   ```
+Masaüstüne **Afiş** simgesi gelir ve program açılır. Sonraki açılışlarda bu
+simgeye çift tıklamanız yeterli: sunucu başlar, yönetim paneli tarayıcıda
+açılır. Görev çubuğundaki siyah pencereyi kapatırsanız sunucu durur.
+
+### Mac
+
+**Terminal** uygulamasını açın, bu satırı yapıştırıp Enter'a basın:
+
+```
+curl -fsSL https://github.com/keremuygur/afis/releases/latest/download/Afis-Kur.command | bash
+```
+
+Masaüstüne **Afiş** simgesi gelir. Çift tıklayınca sunucu başlar ve panel
+açılır; Dock'taki Afiş'ten çıkınca sunucu durur.
+
+### Güncelleme
+
+Aynı kurulumu yeniden çalıştırın. Menünüz, panolarınız ve dosyalarınız korunur.
+
+Kurulum, programı ve [Node.js](https://nodejs.org)'i bir kez indirir; Node.js
+yalnızca Afiş'in klasöründe durur. Program çalışırken internet gerekmez.
+
+### Elle kurulum
+
+Node.js 18 ya da üstü kuruluysa depoyu indirip klasörde `node server.js`
+çalıştırın (Windows'ta `Baslat.bat`, Mac'te `baslat.command`). Açılan pencere
+adresleri yazar:
+
+```
+TV'ler için:   http://<bilgisayarın IP'si>:8080/tv
+Yönetim:       http://<bilgisayarın IP'si>:8080/yonetim
+```
+
+### Adresler
 
 Yönetim paneli bu bilgisayarda `http://localhost:8080/yonetim` adresinden
 açılır. Telefondan ya da başka bir bilgisayardan yönetmek için ikinci adresi

@@ -1,0 +1,49 @@
+# Kurulum dosyasını gerçek bir Windows bilgisayarda dener.
+name: Windows kurulumu
+on:
+  push:
+    paths: ['Afis-Kur.bat', 'Baslat.bat', 'kurulum/**', 'server.js', '.github/workflows/kurulum.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    env:
+      AFIS_SESSIZ: '1'
+      AFIS_ZIP: https://github.com/${{ github.repository }}/archive/${{ github.sha }}.zip
+    steps:
+      - uses: actions/checkout@v5
+      - name: Kur, aç, güncelle
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          function Dogru($k, $m) { if (-not $k) { throw "BASARISIZ: $m" }; Write-Host "gecti: $m" }
+          function Bekle { for ($i = 0; $i -lt 40; $i++) { try { return Invoke-RestMethod http://127.0.0.1:8080/api/info -TimeoutSec 2 } catch { Start-Sleep 1 } } }
+          function Sunucular { @(Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.CommandLine -match 'server\.js' }) }
+          # İndirilen tek dosya, adında boşluk olan bir klasörde
+          $ind = "$env:RUNNER_TEMP\Indirilenler (1)"; mkdir $ind | Out-Null
+          Copy-Item Afis-Kur.bat $ind
+          function Kur { $p = Start-Process -FilePath "$ind\Afis-Kur.bat" -Wait -PassThru -NoNewWindow; $p.ExitCode }
+          Dogru ((Kur) -eq 0) 'kurulum'
+          $hedef = "$env:LOCALAPPDATA\Afis"
+          $lnk = Join-Path ([Environment]::GetFolderPath('Desktop')) "Afi$([char]0x015F).lnk"
+          Dogru (Test-Path -LiteralPath $lnk) 'masaustu simgesi'
+          Dogru (Test-Path "$hedef\kurulum\afis.ico") 'simge dosyasi'
+          Dogru (Test-Path "$hedef\node\node.exe") 'node indirildi'
+          netsh advfirewall firewall show rule name="Afis 8080" | Out-Null
+          Dogru ($LASTEXITCODE -eq 0) 'guvenlik duvari izni'
+          Start-Process -FilePath $lnk
+          Dogru ((Bekle).port -eq 8080) 'simgeyle sunucu acildi'
+          $s = @(Sunucular)
+          $s | ForEach-Object { Write-Host "$($_.ProcessId) $($_.ExecutablePath) $($_.CommandLine)" }
+          Dogru ($s.Count -eq 1 -and $s[0].ExecutablePath -eq "$hedef\node\node.exe") 'kendi node surumuyle calisiyor'
+          Start-Process -FilePath $lnk; Start-Sleep 4
+          Dogru (@(Sunucular).Count -eq 1) 'ikinci tiklama ikinci sunucu acmiyor'
+          Set-Content "$hedef\veri\isaret.txt" 'x'
+          Dogru ((Kur) -eq 0) 'acikken guncelleme'
+          Dogru (Test-Path "$hedef\veri\isaret.txt") 'veri korundu'
+          Dogru (@(Sunucular).Count -eq 0) 'eski sunucu kapandi'
+          Start-Process -FilePath $lnk
+          Dogru ((Bekle).port -eq 8080) 'guncellemeden sonra acildi'
