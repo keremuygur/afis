@@ -3,6 +3,8 @@
 // Yalnızca Node.js'in kendi modüllerini kullanır; internete hiçbir istek atmaz.
 
 const http = require('http');
+const https = require('https');
+const net = require('net');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
@@ -154,6 +156,15 @@ function sendToScreen(screen, event, data) {
 // --- Ekran yansıtma: panel ile TV'yi tanıştırır, gerekirse JPEG kareleri taşır
 const YANSIT_PANEL = new Set(['davet', 'teklif', 'kare', 'dur']);
 const YANSIT_TV = new Set(['hazir', 'cevap', 'gorundu', 'olmadi', 'bitti']);
+// Tarayıcılar ağ adresini gizleyip yerine "….local" adı yazar; çoğu TV bu adı çözemez.
+// Gönderenin gerçek adresini sunucu bildiği için doğrudan bağlantı başka cihazlardan da kurulabilir.
+function sdpAdresi(sdp, req) {
+  let ip = String(req.socket.remoteAddress || '').replace(/^::ffff:/, '');
+  // Bu bilgisayarın kendisi: ağda tek adresi varsa odur, birden çoksa hangisi olduğu bilinemez
+  if (ip === '::1' || ip.startsWith('127.')) { const a = lanAddresses(); ip = a.length === 1 ? a[0] : ''; }
+  return net.isIPv4(ip) ? String(sdp).replace(/[0-9a-f-]{36}\.local/gi, ip) : String(sdp);
+}
+
 const kareAlan = new Map(); // deviceId -> { res, oturum, son }
 function kareKapat(id, dur) {
   const a = kareAlan.get(id);
@@ -399,7 +410,7 @@ async function api(req, res, url) {
       const m = await readBody(req, 256 * 1024);
       const screen = resolveScreen();
       if (preview || !screen || !YANSIT_TV.has(m.tip)) return send(res, 400, { error: 'Geçersiz ileti' });
-      const ileti = { tip: m.tip, oturum: String(m.oturum || ''), no: String(m.no || ''), sdp: m.sdp ? String(m.sdp) : undefined, rtc: !!m.rtc, cihaz: deviceId, screenId: screen.id };
+      const ileti = { tip: m.tip, oturum: String(m.oturum || ''), no: String(m.no || ''), sdp: m.sdp ? sdpAdresi(m.sdp, req) : undefined, rtc: !!m.rtc, cihaz: deviceId, screenId: screen.id };
       for (const s of adminStreams) sseSend(s, 'yansit', ileti);
       return send(res, 200, { ok: true });
     }
@@ -536,7 +547,7 @@ async function api(req, res, url) {
   if (head === 'yansit' && !parts[1] && method === 'POST') {
     const m = await readBody(req, 256 * 1024);
     if (!YANSIT_PANEL.has(m.tip)) return send(res, 400, { error: 'Geçersiz ileti' });
-    const ileti = { tip: m.tip, oturum: String(m.oturum || ''), no: String(m.no || ''), sdp: m.sdp ? String(m.sdp) : undefined };
+    const ileti = { tip: m.tip, oturum: String(m.oturum || ''), no: String(m.no || ''), sdp: m.sdp ? sdpAdresi(m.sdp, req) : undefined };
     let n = 0;
     if (m.cihaz) {
       const d = devices.get(String(m.cihaz));
@@ -695,7 +706,7 @@ async function upload(req, res, url) {
 // HTTP sunucusu
 // ---------------------------------------------------------------------------
 
-const server = http.createServer(async (req, res) => {
+async function istek(req, res) {
   let url;
   try { url = new URL(req.url, 'http://yerel'); } catch (e) { return send(res, 400, 'Hatalı adres'); }
   const p = decodeURIComponent(url.pathname);
@@ -721,13 +732,38 @@ const server = http.createServer(async (req, res) => {
     console.error('Hata:', e);
     if (!res.headersSent) send(res, 500, { error: e.message || 'Sunucu hatası' });
   }
+}
+const server = http.createServer(istek);
+
+// http ve https aynı portta: TLS bağlantısının ilk baytı 22'dir. Böylece güvenlik duvarında ikinci izin gerekmez.
+let guvenli = null;
+try { guvenli = https.createServer(require('./lib/guvenli.js')(DATA_DIR), istek); }
+catch (e) { console.error('  Güvenli bağlantı açılamadı: ' + e.message); }
+for (const s of [server, guvenli]) {
+  if (!s) continue;
+  s.requestTimeout = 0; // büyük video yüklemeleri için
+  s.headersTimeout = 60000;
+  s.keepAliveTimeout = 65000;
+}
+if (guvenli) guvenli.on('tlsClientError', () => {}); // sertifika uyarısında vazgeçen tarayıcı
+
+const kapi = net.createServer({ noDelay: true }, soket => {
+  const birak = () => soket.destroy();
+  soket.on('error', birak);
+  soket.setTimeout(60000, birak);
+  soket.once('data', ilk => {
+    soket.pause();
+    soket.setTimeout(0);
+    soket.removeListener('timeout', birak);
+    soket.unshift(ilk);
+    if (ilk[0] !== 22) server.emit('connection', soket);
+    else if (guvenli) guvenli.emit('connection', soket);
+    else return birak();
+    process.nextTick(() => soket.resume());
+  });
 });
 
-server.requestTimeout = 0; // büyük video yüklemeleri için
-server.headersTimeout = 60000;
-server.keepAliveTimeout = 65000;
-
-server.on('error', err => {
+kapi.on('error', err => {
   if (err.code === 'EADDRINUSE') {
     console.error('\n  ' + PORT + ' numaralı port kullanımda. Afiş zaten açık olabilir.');
     console.error('  Başka port için: node server.js 8090\n');
@@ -737,7 +773,7 @@ server.on('error', err => {
   process.exit(1);
 });
 
-server.listen(PORT, HOST, () => {
+kapi.listen(PORT, HOST, () => {
   const addrs = lanAddresses();
   const line = '─'.repeat(56);
   console.log('\n  ' + line);

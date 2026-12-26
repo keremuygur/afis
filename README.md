@@ -16,7 +16,8 @@ durur, hiçbir dış hizmete gönderilmez.
   süresi, geçiş efekti ve gösterileceği saatler ayarlanır.
 - **TV'leri uzaktan yönetme:** Her TV'yi panelden izleyip dondurabilir, ileri
   geri alabilir, karartabilir ya da bir panoyu anında ekrana çıkarabilirsiniz.
-- **Ekran yansıtma:** Bilgisayarın ekranı istenen TV'lerde canlı görünür.
+- **Ekran yansıtma:** Ağdaki bir bilgisayarın ekranı istenen TV'lerde canlı
+  görünür.
 - **Android TV uygulaması:** Akışı TV'nin hafızasına kaydeder; ayrıca USB
   bellekteki dosyaları da oynatır.
 - **Kesintisiz yayın:** Bilgisayar kapanınca TV'ler son aldıkları içerikle
@@ -164,21 +165,26 @@ döndürün.
 
 ![Tek ekran görünümü ve Şimdi göster](docs/gorseller/ekran-tek.png)
 
-### 7. Bilgisayar ekranını yansıtın
+### 7. Ekran yansıtın
 
 Maç, sunum ya da bir video gibi bilgisayarda açık olan bir şeyi TV'lerde
-göstermek için kullanılır.
+göstermek için kullanılır. Bilgisayarın TV'lerle aynı ağda olması yeterlidir.
 
-1. Paneli sunucu bilgisayarda Chrome ya da Edge ile
-   `localhost:8080/yonetim` adresinden açın. Tarayıcılar ekran paylaşımına
-   yalnızca bu adreste izin verir.
+1. Paneli Chrome ya da Edge ile açın. Afiş'in çalıştığı bilgisayarda adres
+   `localhost:8080/yonetim`, ağdaki başka bir bilgisayarda
+   `https://<bilgisayarın IP'si>:8080/yonetim`.
+   Tarayıcılar ekran paylaşımına yalnızca güvenli adreste izin verdiği için
+   baştaki `https` gereklidir. İlk açılışta "Bağlantınız gizli değil" uyarısı
+   çıkar, çünkü sertifikayı Afiş kendisi üretir: **Gelişmiş › siteye ilerle**
+   deyin.
 2. **Ekranlar › Yansıt**'a basın ve görüntünün çıkacağı TV'leri işaretleyin.
 3. **Ekran seç ve yansıt**'a basın. Bütün ekranı, bir pencereyi ya da bir
    sekmeyi seçin.
 4. Bitirmek için soldaki **Durdur** düğmesine ya da TV'de **Geri** tuşuna
    basın; TV akışa kaldığı yerden döner.
 
-Görüntü yerel ağda doğrudan TV'ye gider. Telefonun ekranı yansıtılamaz.
+Görüntü yalnızca yerel ağda dolaşır, internete çıkmaz. Telefonun ekranı
+yansıtılamaz.
 
 ![Ekran yansıtma](docs/gorseller/yansit.png)
 

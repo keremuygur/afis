@@ -91,7 +91,11 @@ ANDROID TV UYGULAMASI (Afiş Ekran)
 
 EKRAN YANSITMA (bilgisayarın ekranını TV'de gösterme)
 - Afiş'in çalıştığı bilgisayarda yönetimi  localhost:8080/yonetim  adresinden,
-  Chrome ya da Edge ile açın. 192.168... adresinde tarayıcı buna izin vermez.
+  Chrome ya da Edge ile açın.
+- Ağdaki başka bir bilgisayarda adresin başına https yazın:
+  https://<bilgisayarın IP'si>:8080/yonetim
+  İlk açılışta tarayıcı "Bağlantınız gizli değil" diye uyarır; sertifikayı
+  Afiş kendisi ürettiği için bu normaldir. Gelişmiş > siteye ilerle deyin.
 - Ekranlar > Yansıt: TV'leri işaretleyin, "Ekran seç ve yansıt"a basın ve
   bütün ekranı, bir pencereyi ya da bir sekmeyi seçin.
 - Bitirmek için soldaki "Durdur"a ya da TV'de Geri (klavyede Esc) tuşuna basın.

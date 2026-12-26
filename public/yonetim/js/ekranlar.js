@@ -22,7 +22,6 @@ let sonDakika = -1;
 
 const ekran = () => store.screen(secili);
 // Telefon tarayıcıları ekran paylaşamaz: düğme yalnızca bilgisayarda görünür (IP adresinden açılmışsa doğru adresi gösterir)
-const yansitVar = () => yansit.destekli() || matchMedia('(pointer: fine)').matches;
 const dikeyMi = s => s.orientation === 'portrait';
 
 export function ciz(main, args = []) {
@@ -441,6 +440,20 @@ function denetimCiz() {
 }
 
 // --- Ekranımı yansıt
+// Telefon tarayıcıları ekran paylaşamaz: düğme yalnızca bilgisayarda görünür (IP adresinden açılmışsa doğru adresi gösterir)
+const yansitVar = () => yansit.destekli() || matchMedia('(pointer: fine)').matches;
+
+// Bu tarayıcı ekranı paylaşamıyor: cihaza göre çalışan yolu göster
+function desteksizHtml() {
+  if (/iPhone|iPad|Android/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1))
+    return '<section class="bolum"><p>Telefon ve tablet tarayıcıları ekran paylaşamaz. Bir bilgisayardan yansıtabilirsiniz.</p></section>';
+  if (window.isSecureContext)
+    return '<section class="bolum"><p>Bu tarayıcı ekran paylaşımını desteklemiyor. Chrome, Edge, Firefox ya da Safari\'nin güncel sürümünü kullanın.</p></section>';
+  return `<section class="bolum"><p>Bu bilgisayarın ekranını paylaşmak için paneli güvenli adresten açın.</p>
+      <a class="btn btn-ana btn-tam" href="https://${esc(location.hostname)}:${esc(location.port || '80')}/yonetim#/ekranlar">Güvenli adresi aç</a></section>
+    <section class="bolum"><p class="soluk kucuk">Tarayıcı ilk açılışta "Bağlantınız gizli değil" diye uyarır; sertifikayı kendi sunucunuz ürettiği için bu beklenir. <b>Gelişmiş</b>'e, ardından <b>siteye ilerle</b>'ye basın.</p></section>`;
+}
+
 function yansitCiz() {
   const box = kok && $('[data-yansit]', kok);
   if (!box) return;
@@ -451,11 +464,7 @@ function yansitCiz() {
   }
   let html;
   if (!yansit.destekli()) {
-    const adres = 'http://localhost' + (location.port ? ':' + location.port : '') + '/yonetim';
-    html = window.isSecureContext
-      ? '<section class="bolum"><p>Bu tarayıcı ekran paylaşımını desteklemiyor. Bilgisayarda Chrome ya da Edge kullanın.</p></section>'
-      : `<section class="bolum"><p>Ekran yalnızca Afiş'in çalıştığı bilgisayardan yansıtılabilir.</p>
-        <p class="soluk kucuk">O bilgisayardaysanız paneli bu adresten açın: <a href="${esc(adres)}">${esc(adres.replace('http://', ''))}</a></p></section>`;
+    html = desteksizHtml();
   } else {
     const acik = yansit.acik();
     const DURUM = { bagli: 'Yansıtılıyor', bekliyor: 'Bağlanıyor', yok: 'TV bekleniyor' };
