@@ -77,7 +77,10 @@ ANDROID TV UYGULAMASI (Afiş Ekran)
 - İlk açılışta bilgisayarın IP'sini ve portunu yazıp "Bağlan ve oynat"a
   basın. Adres siz değiştirene kadar saklanır; TV'de 4 haneli kod çıkar,
   yukarıdaki gibi Ekranlar'da bağlayın.
-- TV açılınca uygulama kendiliğinden başlar (ayarlardan kapatılabilir).
+- TV açılınca kendiliğinden başlama kapalı gelir. İsterseniz uygulamanın
+  ayarlarında "TV açılınca kendiliğinden başlat"ı işaretleyin; Android 10 ve
+  sonrasında açılan listeden Afiş Ekran'a "diğer uygulamaların üzerinde
+  göster" izni verin. Bu ekran yoksa uygulamayı ana ekrandan açın.
 - Bilgisayar kapalıyken son aldığı akışı, panoları, fotoğraf ve videoları
   TV'nin hafızasından oynatmaya devam eder.
 - "TV'deki veya USB'deki dosyaları oynat" ile TV hafızasındaki ya da takılı

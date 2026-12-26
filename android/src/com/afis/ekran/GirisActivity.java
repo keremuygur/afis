@@ -2,9 +2,12 @@ package com.afis.ekran;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.Settings;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.KeyEvent;
@@ -37,6 +40,8 @@ public class GirisActivity extends Activity {
     private EditText ip, port;
     private TextView durum;
     private Button baglan, yineDe;
+    private TextView otoNot;
+    private boolean izinEkraniYok = false;
     private final Handler h = new Handler(Looper.getMainLooper());
     private int deneme = 0;
 
@@ -152,6 +157,12 @@ public class GirisActivity extends Activity {
         LinearLayout.LayoutParams o1 = Ui.lp(-2, -2);
         o1.topMargin = Ui.dp(this, 24);
         kart.addView(oto, o1);
+        otoNot = Ui.yazi(this, "", 15, Ui.YAZI2, false);
+        otoNot.setLineSpacing(0, 1.2f);
+        LinearLayout.LayoutParams o2 = Ui.lp(-1, -2);
+        o2.topMargin = Ui.dp(this, 8);
+        kart.addView(otoNot, o2);
+        otoNotYaz();
 
         TextView kimlik = Ui.yazi(this, "Bu TV'nin kimliği: " + Ayarlar.cihaz(this) + "   ·   Sürüm " + surum(), 14, Ui.YAZI3, false);
         LinearLayout.LayoutParams k1 = Ui.lp(-2, -2);
@@ -169,13 +180,46 @@ public class GirisActivity extends Activity {
             @Override public void onClick(View v) { startActivity(new Intent(GirisActivity.this, YerelActivity.class)); }
         });
         oto.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
-            @Override public void onCheckedChanged(android.widget.CompoundButton c, boolean acik) { Ayarlar.otomatikKaydet(GirisActivity.this, acik); }
+            @Override public void onCheckedChanged(android.widget.CompoundButton c, boolean acik) {
+                Ayarlar.otomatikKaydet(GirisActivity.this, acik);
+                if (acik && !baslatabilir()) izinIste();
+                otoNotYaz();
+            }
         });
         port.setOnEditorActionListener(new TextView.OnEditorActionListener() {
             @Override public boolean onEditorAction(TextView v, int a, KeyEvent e) { dene(false); return true; }
         });
 
         if (Ayarlar.adresVar(this)) baglan.requestFocus(); else ip.requestFocus();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (otoNot != null) otoNotYaz(); // izin ekranından dönüldü
+    }
+
+    /** Android 10 ve sonrası, arka plandan ekran açmayı ancak üstte gösterme izniyle kabul eder. */
+    private boolean baslatabilir() {
+        return Build.VERSION.SDK_INT < 29 || Settings.canDrawOverlays(this);
+    }
+
+    private void izinIste() {
+        try {
+            startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
+        } catch (Exception e) {
+            try { startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)); }
+            catch (Exception e2) { izinEkraniYok = true; }
+        }
+    }
+
+    private void otoNotYaz() {
+        boolean eksik = Ayarlar.otomatik(this) && !baslatabilir();
+        otoNot.setVisibility(eksik ? View.VISIBLE : View.GONE);
+        if (!eksik) return;
+        otoNot.setText(izinEkraniYok
+            ? "Bu TV'de gereken izin ekranı yok. TV açılınca Afiş Ekran'ı ana ekrandan açın."
+            : "Bunun için izin gerekiyor: açılan listede Afiş Ekran'a, diğer uygulamaların üzerinde gösterme izni verin. Listeyi yeniden açmak için kutuyu kapatıp açın.");
     }
 
     private String surum() {

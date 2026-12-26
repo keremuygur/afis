@@ -13,8 +13,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-SURUM_KODU=1
-SURUM_ADI="1.0"
+SURUM_KODU=3
+SURUM_ADI="1.1"
 
 JAVA_HOME="${JAVA_HOME:-$HOME/.afis-araclar/jdk/Contents/Home}"
 SDK="${ANDROID_HOME:-$HOME/Library/Android/sdk}"

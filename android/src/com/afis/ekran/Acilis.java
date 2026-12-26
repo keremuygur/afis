@@ -4,7 +4,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 
-/** TV açılınca, ayarlarda kapatılmadıysa oynatıcı kendiliğinden başlar. */
+/** TV açılınca, ayarlarda açıldıysa oynatıcı kendiliğinden başlar. Android 10+ için üstte gösterme izni gerekir. */
 public class Acilis extends BroadcastReceiver {
     @Override
     public void onReceive(Context c, Intent i) {

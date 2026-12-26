@@ -213,8 +213,12 @@ uygulamasını kullanabilirsiniz.
   adresini açın ya da `public/indir/afis-ekran.apk` dosyasını USB bellekle
   taşıyın. TV "bilinmeyen kaynak" izni isterse verin.
 - **Bağlantı:** İlk açılışta bilgisayarın IP'sini ve portunu bir kez yazın.
-  Adres siz değiştirene kadar saklanır. TV açılınca uygulama kendiliğinden
-  başlar.
+  Adres siz değiştirene kadar saklanır.
+- **Otomatik açılma:** Kapalı gelir. TV açılınca Afiş'in kendiliğinden
+  başlamasını isterseniz uygulamanın ayarlarında **TV açılınca kendiliğinden
+  başlat**'ı işaretleyin. Android 10 ve sonrasında açılan listeden Afiş Ekran'a
+  "diğer uygulamaların üzerinde göster" izni verin. Bazı TV'lerde bu izin
+  ekranı yoktur; onlarda uygulamayı ana ekrandan açın.
 - **Çevrimdışı oynatma:** Akışı, panoları, fotoğrafları ve videoları TV'nin
   hafızasına kaydeder. Bilgisayar kapalıyken de oynatmaya devam eder.
 - **TV'deki dosyalar:** **TV'deki veya USB'deki dosyaları oynat** ile TV

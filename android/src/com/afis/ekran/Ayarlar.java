@@ -34,7 +34,7 @@ final class Ayarlar {
     static String klasor(Context c) { return p(c).getString("klasor", ""); }
     static void klasorKaydet(Context c, String yol) { p(c).edit().putString("klasor", yol).apply(); }
 
-    static boolean otomatik(Context c) { return p(c).getBoolean("otomatik", true); }
+    static boolean otomatik(Context c) { return p(c).getBoolean("otomatik", false); }
     static void otomatikKaydet(Context c, boolean acik) { p(c).edit().putBoolean("otomatik", acik).apply(); }
 
     static int fotoSuresi(Context c) { return p(c).getInt("fotoSuresi", 10); }
