@@ -63,7 +63,7 @@ function tamCiz() {
     if (b.dataset.act === 'pin-kaldir') ikiKez(b, async () => { await api.put('/api/settings', { newPin: '' }); await yenile(); bildir('PIN kaldırıldı'); }, 'PIN kaldırılsın mı?');
     if (b.dataset.act === 'ornek-tut') { await api.put('/api/settings', { sample: false }); await yenile(); }
     if (b.dataset.act === 'ornek-sil') ikiKez(b, async () => {
-      await api.put('/api/catalog', { categories: [] });
+      await api.put('/api/catalog', { categories: [], tags: store.db.catalog.tags || [] });
       for (const p of store.db.playlists) await api.del('/api/playlists/' + p.id);
       for (const x of store.db.boards) await api.del('/api/boards/' + x.id);
       await api.put('/api/settings', { sample: false, businessName: store.db.settings.businessName === 'Örnek Kafe & Bar' ? 'İşletmem' : store.db.settings.businessName });

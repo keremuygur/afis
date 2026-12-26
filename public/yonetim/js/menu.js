@@ -7,8 +7,13 @@ const acikKat = new Set();    // ayarları açık kategoriler
 const acikEtiket = new Set();
 const acikDetay = new Set();  // telefonda ayrıntısı açık ürünler
 let acikFoto = null;
+let yeniEtiket = null;        // { u: ürün, ad: yazılan } — yeni etiket kutusu açık
+let etiketDuzen = null;       // etiketleri düzenlenen ürünün kimliği
 
 const katalog = () => store.db.catalog;
+const ozelEtiketler = () => katalog().tags || [];
+const etiketAdi = k => P.tags[k] || (ozelEtiketler().find(e => e.id === k) || {}).name;
+const etiketAnahtar = s => s.trim().toLocaleLowerCase('tr');
 
 export function ciz(main) {
   kok = main;
@@ -26,8 +31,8 @@ function koruyarakCiz() {
   let iz = null;
   if (a && a !== kok && kok.contains(a)) {
     const u = a.closest('[data-u]'), c = a.closest('[data-c]');
-    const oz = ['data-act', 'data-f', 'data-k'].find(n => a.hasAttribute(n));
-    if (oz && c) iz = `[data-c="${CSS.escape(c.dataset.c)}"] ${u ? `[data-u="${CSS.escape(u.dataset.u)}"] ` : ''}[${oz}="${a.getAttribute(oz)}"]${a.dataset.n ? `[data-n="${a.dataset.n}"]` : ''}`;
+    const oz = ['data-act', 'data-f', 'data-k', 'data-e'].find(n => a.hasAttribute(n));
+    if (oz && c) iz = `[data-c="${CSS.escape(c.dataset.c)}"] ${u ? `[data-u="${CSS.escape(u.dataset.u)}"] ` : ''}[${oz}="${a.getAttribute(oz)}"]${a.dataset.n ? `[data-n="${a.dataset.n}"]` : ''}${a.dataset.tag ? `[data-tag="${CSS.escape(a.dataset.tag)}"]` : ''}`;
   }
   tamCiz();
   window.scrollTo(0, y);
@@ -48,6 +53,8 @@ function tamCiz() {
   kok.oninput = girdi;
   kok.onchange = girdi;
   kok.onclick = tikla;
+  kok.onsubmit = e => { if (e.target.matches('[data-etiket-form]')) { e.preventDefault(); etiketEkle(e.target); } };
+  kok.onkeydown = e => { if (e.key === 'Escape' && e.target.matches('[data-e="yeni"]')) { const { u } = bul(e.target); yeniEtiket = null; koruyarakCiz(); odakla(u, '[data-act="etiket-yeni"]'); } };
   if (cats.length) filtrele();
 }
 
@@ -70,7 +77,7 @@ function kategoriHtml(c, ci) {
   </section>`;
 }
 
-const etiketYazi = u => (u.tags || []).map(t => P.tags[t]).filter(Boolean).join(', ');
+const etiketYazi = u => (u.tags || []).map(etiketAdi).filter(Boolean).join(', ');
 const etiketIci = u => `<span>${esc(etiketYazi(u) || 'Etiket')}</span>`;
 
 function urunHtml(c, u, ui, n) {
@@ -95,9 +102,56 @@ function urunHtml(c, u, ui, n) {
     </div>
     <button type="button" class="btn btn-sade btn-ikon btn-sil" data-act="u-sil" aria-label="${ad} ürününü sil" title="Sil">${ikon('sil')}</button>
     <button type="button" class="btn btn-sade btn-ikon u-ac" data-act="detay" aria-expanded="${detay}" aria-label="${ad} ayrıntıları">${ikon(detay ? 'yukari' : 'asagi')}</button>
-    ${acikEtiket.has(u.id) ? `<div class="urun-ek etiketler">${Object.entries(P.tags).map(([k, e]) => `<button type="button" data-act="tag" data-tag="${k}" aria-pressed="${(u.tags || []).includes(k)}">${e}</button>`).join('')}</div>` : ''}
+    ${acikEtiket.has(u.id) ? etiketSecici(u) : ''}
     ${acikFoto === u.id ? fotoSecici(u) : ''}
   </div>`;
+}
+
+function etiketSecici(u) {
+  const ozel = ozelEtiketler();
+  if (etiketDuzen === u.id && ozel.length) {
+    return `<div class="urun-ek"><div class="etiket-duzen">${ozel.map(e => `<div><input data-e="ad" data-tag="${esc(e.id)}" value="${esc(e.name)}" maxlength="24" aria-label="Etiketin adı"><button type="button" class="btn btn-sade btn-sil" data-act="etiket-sil" data-tag="${esc(e.id)}">Sil</button></div>`).join('')}</div>
+      <button type="button" class="btn" data-act="etiket-duzen">Bitti</button></div>`;
+  }
+  const dugme = (k, ad) => `<button type="button" data-act="tag" data-tag="${esc(k)}" aria-pressed="${(u.tags || []).includes(k)}">${esc(ad)}</button>`;
+  return `<div class="urun-ek"><div class="etiketler">${Object.entries(P.tags).map(([k, ad]) => dugme(k, ad)).join('')}${ozel.map(e => dugme(e.id, e.name)).join('')}
+      ${yeniEtiket && yeniEtiket.u === u.id ? '' : '<button type="button" class="etiket-ekle" data-act="etiket-yeni">' + ikon('arti') + 'Yeni etiket</button>'}
+      ${ozel.length ? '<button type="button" class="etiket-ekle" data-act="etiket-duzen">Kendi etiketlerimi düzenle</button>' : ''}</div>
+    ${yeniEtiket && yeniEtiket.u === u.id ? `<form class="etiket-form" data-etiket-form novalidate><input data-e="yeni" value="${esc(yeniEtiket.ad)}" maxlength="24" placeholder="Ev yapımı" aria-label="Yeni etiketin adı" autocomplete="off" enterkeyhint="done"><button type="submit" class="btn btn-ana">Ekle</button><button type="button" class="btn btn-sade" data-act="etiket-vazgec">Vazgeç</button></form>` : ''}</div>`;
+}
+
+function odakla(u, secici) {
+  const el = u && $(`[data-u="${CSS.escape(u.id)}"] ${secici}`, kok);
+  if (el) el.focus();
+}
+
+// Yeni etiketi kaydeder ve bu üründe seçer. Aynı adda etiket varsa ikincisini açmaz, onu seçer.
+function etiketEkle(form) {
+  const { u } = bul(form), ad = $('input', form).value.trim().replace(/\s+/g, ' ');
+  if (!u) return;
+  if (!ad) { $('input', form).focus(); return; }
+  const ayni = [...Object.entries(P.tags), ...ozelEtiketler().map(e => [e.id, e.name])].find(([, x]) => etiketAnahtar(x) === etiketAnahtar(ad));
+  const id = ayni ? ayni[0] : 'e-' + uid();
+  if (!ayni) katalog().tags = [...ozelEtiketler(), { id, name: ad }];
+  if (!(u.tags || []).includes(id)) u.tags = [...(u.tags || []), id];
+  yeniEtiket = null;
+  kaydet(); koruyarakCiz();
+  odakla(u, '[data-act="etiket-yeni"]');
+  bildir(ayni ? '“' + ayni[1] + '” zaten vardı, bu üründe seçildi' : '“' + ad + '” etiketi eklendi');
+}
+
+function etiketAdiDegis(t) {
+  const e = ozelEtiketler().find(x => x.id === t.dataset.tag), ad = t.value.trim().replace(/\s+/g, ' ');
+  if (!e || ad === e.name) { if (e) t.value = e.name; return; }
+  const cakisan = Object.values(P.tags).concat(ozelEtiketler().filter(x => x !== e).map(x => x.name)).some(x => etiketAnahtar(x) === etiketAnahtar(ad));
+  if (!ad || cakisan) { t.value = e.name; if (cakisan) bildir('Bu adda bir etiket zaten var', true); return; }
+  e.name = ad;
+  t.value = ad;
+  kaydet();
+  for (const c of katalog().categories) for (const u of c.items) if ((u.tags || []).includes(e.id)) {
+    const b = $(`[data-u="${CSS.escape(u.id)}"] .etiket-dugme`, kok);
+    if (b) b.innerHTML = etiketIci(u);
+  }
 }
 
 function fotoSecici(u) {
@@ -121,6 +175,8 @@ function girdi(e) {
   if (t.matches('[data-ara]')) { arama = t.value; filtrele(); return; }
   const { c, u, ue } = bul(t);
   if (!c) return;
+  if (t.dataset.e === 'yeni') { if (yeniEtiket) yeniEtiket.ad = t.value; return; }
+  if (t.dataset.e === 'ad') { if (e.type === 'change') etiketAdiDegis(t); return; }
   if (t.dataset.k) {
     if (t.dataset.k === 'priceLabels') {
       if (e.type !== 'change') return;
@@ -216,7 +272,22 @@ function tikla(e) {
   if (act === 'detay') { if (acikDetay.has(u.id)) acikDetay.delete(u.id); else acikDetay.add(u.id); koruyarakCiz(); return; }
   if (act === 'etiket') {
     if (acikEtiket.has(u.id)) acikEtiket.delete(u.id); else acikEtiket.add(u.id);
+    if (yeniEtiket && yeniEtiket.u === u.id) yeniEtiket = null;
+    if (etiketDuzen === u.id) etiketDuzen = null;
     koruyarakCiz();
+    return;
+  }
+  if (act === 'etiket-yeni') { yeniEtiket = { u: u.id, ad: '' }; koruyarakCiz(); odakla(u, '[data-e="yeni"]'); return; }
+  if (act === 'etiket-vazgec') { yeniEtiket = null; koruyarakCiz(); odakla(u, '[data-act="etiket-yeni"]'); return; }
+  if (act === 'etiket-duzen') { etiketDuzen = etiketDuzen === u.id ? null : u.id; yeniEtiket = null; koruyarakCiz(); odakla(u, etiketDuzen ? '[data-e="ad"]' : '[data-act="etiket-duzen"]'); return; }
+  if (act === 'etiket-sil') {
+    const k = b.dataset.tag, n = cats.reduce((s, x) => s + x.items.filter(i => (i.tags || []).includes(k)).length, 0);
+    ikiKez(b, () => {
+      katalog().tags = ozelEtiketler().filter(x => x.id !== k);
+      for (const x of cats) for (const i of x.items) if ((i.tags || []).includes(k)) i.tags = i.tags.filter(y => y !== k);
+      if (!ozelEtiketler().length) etiketDuzen = null;
+      kaydet(); koruyarakCiz(); bildir('Etiket silindi');
+    }, n ? n + ' üründen de kalksın mı?' : 'Etiket silinsin mi?');
     return;
   }
   if (act === 'tag') {

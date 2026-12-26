@@ -572,6 +572,13 @@ input[type="checkbox"] { width: 18px; height: 18px; margin: 0; accent-color: var
 .etiketler { display: flex; flex-wrap: wrap; gap: 6px; }
 .etiketler button { min-height: 32px; padding: 0 12px; border: 0; border-radius: 6px; background: var(--z2); color: var(--y2); font-size: 0.8125rem; font-weight: 600; cursor: pointer; transition: background-color 140ms ease, color 140ms ease; }
 .etiketler button[aria-pressed="true"] { background: var(--y1); color: var(--koyu); }
+.etiketler .etiket-ekle { display: inline-flex; align-items: center; gap: 6px; background: none; color: var(--y1); }
+.etiket-ekle svg { width: 14px; height: 14px; }
+.etiket-form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.etiket-form input { flex: 0 1 220px; min-width: 0; }
+.etiket-duzen { display: grid; gap: 8px; margin-bottom: 12px; }
+.etiket-duzen > div { display: flex; gap: 8px; }
+.etiket-duzen input { flex: 0 1 220px; min-width: 0; }
 .urun-ek .kutular { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); max-height: 260px; overflow-y: auto; margin-bottom: 12px; }
 .kategori > .btn { margin: 10px 0 0 78px; }
 .kat-ayar .dugmeler { flex-wrap: nowrap; }

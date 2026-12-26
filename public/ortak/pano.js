@@ -42,6 +42,7 @@
   var TAGS = {
     yeni: 'Yeni', vegan: 'Vegan', acili: 'Acılı', glutensiz: 'Glutensiz', sef: 'Şefin önerisi', populer: 'Çok sevilen', vejetaryen: 'Vejetaryen'
   };
+  var ekTags = {}; // işletmenin kendi etiketleri: catalog.tags [{ id, name }], her çizimde tazelenir
 
   // ---------------------------------------------------------------- Yardımcılar
   function esc(s) {
@@ -145,7 +146,10 @@
   function tagsHtml(item, opts) {
     if (opts && opts.showTags === false) return '';
     var t = item.tags || [], out = '';
-    for (var i = 0; i < t.length; i++) if (TAGS[t[i]]) out += '<span class="pn-tag pn-tag-' + t[i] + '">' + TAGS[t[i]] + '</span>';
+    for (var i = 0; i < t.length; i++) {
+      var ad = TAGS[t[i]] || ekTags[t[i]];
+      if (ad) out += '<span class="pn-tag">' + esc(ad) + '</span>';
+    }
     return out ? '<span class="pn-tags">' + out + '</span>' : '';
   }
 
@@ -384,6 +388,9 @@
     var o = board.options || {};
     var pal = paletteFor(board, ctx.settings);
     var tpl = board.template || 'bistro';
+    ekTags = {};
+    var ozel = (ctx.catalog && ctx.catalog.tags) || [];
+    for (var oi = 0; oi < ozel.length; oi++) ekTags[ozel[oi].id] = ozel[oi].name;
     var cats = categoriesFor(board, ctx.catalog);
     var body;
 

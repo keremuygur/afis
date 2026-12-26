@@ -86,8 +86,10 @@ ile tek seferde silinir.
 
 **Menü** sayfasında kategorileri ve ürünleri ekleyin. Bir ürünün bir ya da iki
 fiyatı olabilir (örneğin küçük ve büyük boy), fotoğrafı ve "Yeni", "Vegan" gibi
-etiketleri de olabilir. Biten bir ürüne **Tükendi** deyin. Burada yaptığınız her
-değişiklik o ürünü gösteren bütün panolara ve TV'lere kendiliğinden yansır.
+etiketleri de olabilir. Hazır etiketler yetmezse ürünün etiketlerini açıp
+**Yeni etiket** ile kendinizinkini ekleyin. Biten bir ürüne **Tükendi** deyin.
+Burada yaptığınız her değişiklik o ürünü gösteren bütün panolara ve TV'lere
+kendiliğinden yansır.
 
 ![Menü sayfası](docs/gorseller/menu.png)
 
